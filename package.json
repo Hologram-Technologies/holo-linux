@@ -7,7 +7,8 @@
     "build": "prism-code build --json",
     "verify": "prism-code verify --json",
     "test:kernel": "cargo build --manifest-path engine/Cargo.toml --release --target wasm32-unknown-unknown && node engine/tests/kernel-diff.mjs",
-    "test:native": "cargo test --manifest-path engine/Cargo.toml --release --test native -- --nocapture"
+    "report:core-paging": "cargo run --manifest-path engine/Cargo.toml --release --example core_paging",
+    "report:core-native": "cargo run --manifest-path engine/Cargo.toml --release --example core_native"
   },
   "devDependencies": {
     "prism-code": "0.11.1"

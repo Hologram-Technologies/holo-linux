@@ -2,7 +2,6 @@
 //! `paging` restate the kernel's (`app/src/Kernel/`), and
 //! `tests/kernel-diff.mjs` holds them to the built kernel holo.
 
-pub mod cpu;
 pub mod paging;
 pub mod ram;
 

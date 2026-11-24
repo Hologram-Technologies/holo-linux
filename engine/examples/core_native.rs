@@ -1,16 +1,24 @@
-//! The interpreter against the processor this test runs on.
+//! Hologram's x86-64 core against the processor this runs on.
 //!
-//! `single_instructions` generates one instruction at a time, runs it on the
-//! host processor and in the interpreter from the same registers, flags and
-//! memory, and compares everything the instruction defines. `compiled_code`
-//! runs functions the Rust compiler built into this test binary, once
-//! natively and once interpreted, and compares their results.
+//! Generates one instruction at a time, runs it on the host processor and in
+//! the core from the same registers, flags and memory, and reports every
+//! form whose results differ or that the core refuses. The core is driven
+//! only through its public interface: a small guest program loads the state,
+//! runs the instruction and halts.
 //!
-//! The oracle is one processor model, the one this ran on. A flag the
-//! manuals leave undefined is not compared.
+//! The oracle is one processor model. A flag the manuals leave undefined is
+//! not compared. Exit 1 when anything differed.
 #![cfg(target_arch = "x86_64")]
 
-use holo_linux_engine::cpu::{Bus, Cpu, Kind, Trap, AF, CF, DF, OF, PF, SF, STATUS, ZF};
+use hologram_emulator::emulator::x64::{Cpu, Halt};
+
+const CF: u64 = 1;
+const PF: u64 = 1 << 2;
+const AF: u64 = 1 << 4;
+const ZF: u64 = 1 << 6;
+const SF: u64 = 1 << 7;
+const OF: u64 = 1 << 11;
+const STATUS: u64 = CF | PF | AF | ZF | SF | OF;
 use std::arch::global_asm;
 
 #[repr(C)]
@@ -142,40 +150,6 @@ impl Rng {
             2 => self.next() & 0xff,
             _ => self.next(),
         }
-    }
-}
-
-struct Scratch {
-    code_at: u64,
-    code: Vec<u8>,
-    data_at: u64,
-    data: [u8; 256],
-}
-
-impl Scratch {
-    fn slot(&mut self, address: u64, size: u8) -> Result<&mut [u8], Trap> {
-        let fault = Trap::PageFault { address, code: 0 };
-        let off = address.wrapping_sub(self.data_at);
-        if off.checked_add(size as u64).is_some_and(|end| end <= 256) {
-            return Ok(&mut self.data[off as usize..off as usize + size as usize]);
-        }
-        let off = address.wrapping_sub(self.code_at);
-        if off.checked_add(size as u64).is_some_and(|end| end <= self.code.len() as u64) {
-            return Ok(&mut self.code[off as usize..off as usize + size as usize]);
-        }
-        Err(fault)
-    }
-}
-
-impl Bus for Scratch {
-    fn read(&mut self, address: u64, size: u8, _: Kind) -> Result<u64, Trap> {
-        let mut b = [0u8; 8];
-        b[..size as usize].copy_from_slice(self.slot(address, size)?);
-        Ok(u64::from_le_bytes(b))
-    }
-    fn write(&mut self, address: u64, size: u8, value: u64) -> Result<(), Trap> {
-        self.slot(address, size)?.copy_from_slice(&value.to_le_bytes()[..size as usize]);
-        Ok(())
     }
 }
 
@@ -539,201 +513,174 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" ")
 }
 
-#[test]
-fn single_instructions() {
-    const CASES: usize = 400_000;
-    let page = executable_page();
-    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
-    let mut data = Box::new([0u8; 256]);
-    let data_at = data.as_ptr() as u64;
-    let mut seen = std::collections::BTreeMap::<u8, usize>::new();
+/// What an instruction is, without its operands: its opcode, and the ModRM
+/// reg field where that field selects the operation.
+fn form(bytes: &[u8]) -> String {
+    let mut i = 0;
+    let mut lead = String::new();
+    while matches!(bytes[i], 0x66 | 0xf2 | 0xf3 | 0x40..=0x4f) {
+        if matches!(bytes[i], 0xf2 | 0xf3) {
+            lead = format!("{:02x} ", bytes[i]);
+        }
+        i += 1;
+    }
+    let (name, grouped) = if bytes[i] == 0x0f {
+        i += 1;
+        (format!("{lead}0f {:02x}", bytes[i]), bytes[i] == 0xba)
+    } else {
+        let op = bytes[i];
+        let op = if (0x91..=0x97).contains(&op) { 0x91 } else { op };
+        (format!("{lead}{op:02x}"), matches!(op, 0x80 | 0x81 | 0x83 | 0xc0 | 0xc1 | 0xd0..=0xd3 | 0xf6 | 0xf7 | 0xfe | 0xff))
+    };
+    if grouped {
+        format!("{name} /{}", (bytes[i + 1] >> 3) & 7)
+    } else {
+        name
+    }
+}
 
-    for case_number in 0..CASES {
+#[derive(Default)]
+struct Tally {
+    agreed: usize,
+    registers: usize,
+    flags: usize,
+    flag_bits: u64,
+    memory: usize,
+    refused: usize,
+    example: String,
+}
+
+/// A page at a fixed low address, so the host and the guest can use the
+/// same address for the same bytes.
+fn fixed_page() -> *mut u8 {
+    for at in [0x0100_0000usize, 0x0200_0000, 0x0400_0000, 0x0800_0000, 0x1000_0000] {
+        #[cfg(windows)]
+        let p = unsafe { VirtualAlloc(at as *mut u8, 0x10000, 0x3000, 0x04) };
+        #[cfg(unix)]
+        let p = unsafe { mmap(at as *mut u8, 0x10000, 3, 0x22 | 0x10_0000, -1, 0) };
+        if p as usize == at {
+            return p;
+        }
+    }
+    panic!("no fixed low page is free in this process");
+}
+
+fn main() {
+    const CASES: usize = 200_000;
+    const CODE_AT: u64 = 0x1000;
+    let page = executable_page();
+    let data_ptr = fixed_page();
+    let data_at = data_ptr as u64;
+    let ram = data_at as usize + 0x10000;
+    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+    let mut tallies = std::collections::BTreeMap::<String, Tally>::new();
+
+    for _ in 0..CASES {
         let mut r = [0u64; 16];
         for v in r.iter_mut() {
             *v = rng.value();
         }
+        let mut data = [0u8; 256];
         for b in data.iter_mut() {
             *b = rng.next() as u8;
         }
-        let flags_in = (rng.next() & STATUS) | 0x202;
+        let flags_in = rng.next() & STATUS;
         let case = Gen { rng: &mut rng, r: &mut r, data_at }.case();
-        *seen.entry(case.bytes[0]).or_default() += 1;
 
-        let mut bus = Scratch { code_at: page as u64, code: case.bytes.clone(), data_at, data: *data };
-        let mut cpu = Cpu::new();
-        cpu.r = r;
-        cpu.rflags = flags_in;
-        cpu.rip = page as u64;
-        let end = page as u64 + case.bytes.len() as u64;
-        let mut steps = 0;
-        while cpu.rip != end {
-            if let Err(trap) = cpu.step(&mut bus) {
-                panic!("case {case_number}: {} trapped: {trap:?}", hex(&case.bytes));
+        // The guest program: flags, then every register but rsp, then the
+        // instruction, then HLT with interrupts off.
+        let mut program = vec![0x68];
+        program.extend_from_slice(&((flags_in | 2) as u32).to_le_bytes());
+        program.push(0x9d);
+        for (n, v) in r.iter().enumerate() {
+            if n != 4 {
+                program.extend_from_slice(&[0x48 | (n >> 3) as u8, 0xb8 | (n & 7) as u8]);
+                program.extend_from_slice(&v.to_le_bytes());
             }
-            steps += 1;
-            assert!(steps <= 64, "case {case_number}: {} never ended", hex(&case.bytes));
         }
+        program.extend_from_slice(&case.bytes);
+        program.push(0xf4);
 
-        let mut native = Native { r, flags: flags_in };
+        let mut cpu = Cpu::new(ram);
+        cpu.vv_ram_write(data_at, &data);
+        cpu.load_at(CODE_AT, &program);
+        let halt = cpu.run(4096);
+
+        let mut native = Native { r, flags: flags_in | 0x202 };
         unsafe {
+            std::ptr::copy_nonoverlapping(data.as_ptr(), data_ptr, 256);
             std::ptr::copy_nonoverlapping(case.bytes.as_ptr(), page, case.bytes.len());
             *page.add(case.bytes.len()) = 0xc3;
             hl_run_native(&mut native, page);
         }
+        let host_data = unsafe { std::slice::from_raw_parts(data_ptr, 256) };
 
-        let context = || {
-            format!(
-                "case {case_number}: {}\n  in  r={r:x?} flags={flags_in:x}\n  cpu r={:x?} flags={:x}\n  got r={:x?} flags={:x}",
-                hex(&case.bytes),
-                native.r,
-                native.flags,
-                cpu.r,
-                cpu.rflags
-            )
+        let tally = tallies.entry(form(&case.bytes)).or_default();
+        let note = |tally: &mut Tally, what: String| {
+            if tally.example.is_empty() {
+                tally.example = format!("{}: {what}", hex(&case.bytes));
+            }
         };
-        for n in 0..16 {
-            if n != 4 {
-                assert!(cpu.r[n] == native.r[n], "register {n} differs\n{}", context());
-            }
+        if halt != Halt::Halted {
+            tally.refused += 1;
+            note(tally, format!("{halt:x?}"));
+            continue;
         }
-        assert!(
-            (cpu.rflags ^ native.flags) & case.flags == 0,
-            "flags differ in {:x}\n{}",
-            (cpu.rflags ^ native.flags) & case.flags,
-            context()
-        );
-        assert!(bus.data == *data, "memory differs\n{}", context());
-        assert!(native.flags & DF == 0);
-    }
-    println!("{CASES} instructions agreed with this processor; {} distinct first bytes", seen.len());
-}
-
-/// All of this process's memory, as it is.
-struct Process;
-
-impl Bus for Process {
-    fn read(&mut self, address: u64, size: u8, _: Kind) -> Result<u64, Trap> {
-        let mut b = [0u8; 8];
-        unsafe { std::ptr::copy_nonoverlapping(address as *const u8, b.as_mut_ptr(), size as usize) };
-        Ok(u64::from_le_bytes(b))
-    }
-    fn write(&mut self, address: u64, size: u8, value: u64) -> Result<(), Trap> {
-        unsafe { std::ptr::copy_nonoverlapping(value.to_le_bytes().as_ptr(), address as *mut u8, size as usize) };
-        Ok(())
-    }
-}
-
-#[inline(never)]
-extern "sysv64" fn fnv(data: *const u8, length: u64) -> u64 {
-    let mut h = 0xcbf2_9ce4_8422_2325u64;
-    let mut i = 0;
-    while i < length {
-        h ^= unsafe { *data.add(i as usize) } as u64;
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        i += 1;
-    }
-    h
-}
-
-#[inline(never)]
-extern "sysv64" fn fib(n: u64, _: u64) -> u64 {
-    if n < 2 {
-        n
-    } else {
-        fib(n - 1, 0).wrapping_add(fib(n - 2, 0))
-    }
-}
-
-#[inline(never)]
-extern "sysv64" fn sort(data: *mut u32, length: u64) -> u64 {
-    let mut i = 1;
-    while i < length {
-        let mut j = i;
-        unsafe {
-            while j > 0 && *data.add(j as usize - 1) > *data.add(j as usize) {
-                let t = *data.add(j as usize);
-                *data.add(j as usize) = *data.add(j as usize - 1);
-                *data.add(j as usize - 1) = t;
-                j -= 1;
-            }
+        let mut agreed = true;
+        if let Some(n) = (0..16).find(|&n| n != 4 && cpu.reg(n) != native.r[n]) {
+            tally.registers += 1;
+            agreed = false;
+            note(tally, format!("register {n}: host {:x}, core {:x}; in {:x?} flags {flags_in:x}", native.r[n], cpu.reg(n), r));
         }
-        i += 1;
-    }
-    let mut sum = 0u64;
-    let mut k = 0;
-    while k < length {
-        sum = sum.rotate_left(5) ^ unsafe { *data.add(k as usize) } as u64;
-        k += 1;
-    }
-    sum
-}
-
-#[inline(never)]
-extern "sysv64" fn modpow(base: u64, exponent: u64) -> u64 {
-    let modulus = 1_000_000_007u64;
-    let mut result = 1u64;
-    let mut b = base % modulus;
-    let mut e = exponent;
-    while e > 0 {
-        if e & 1 == 1 {
-            result = ((result as u128 * b as u128) % modulus as u128) as u64;
+        let wrong = (cpu.rflags() ^ native.flags) & case.flags;
+        if wrong != 0 {
+            tally.flags += 1;
+            tally.flag_bits |= wrong;
+            agreed = false;
+            note(tally, format!("flags: host {:x}, core {:x}; in {:x?} flags {flags_in:x}", native.flags & STATUS, cpu.rflags() & STATUS, r));
         }
-        b = ((b as u128 * b as u128) % modulus as u128) as u64;
-        e >>= 1;
-    }
-    result ^ (base as i64 / 7) as u64 ^ (exponent.leading_zeros() as u64)
-}
-
-/// Run a compiled function in the interpreter, on its own stack, and give
-/// its result and the number of instructions it took.
-fn interpret(function: extern "sysv64" fn(u64, u64) -> u64, a: u64, b: u64) -> (u64, u64) {
-    const RETURN: u64 = 0x0dea_d000;
-    let mut stack = vec![0u64; 1 << 16];
-    let top = unsafe { stack.as_mut_ptr().add(stack.len() - 16) } as u64;
-    let mut cpu = Cpu::new();
-    cpu.r[7] = a;
-    cpu.r[6] = b;
-    cpu.r[4] = top;
-    unsafe { *(top as *mut u64) = RETURN };
-    cpu.rip = function as usize as u64;
-    let mut steps = 0u64;
-    while cpu.rip != RETURN {
-        if let Err(trap) = cpu.step(&mut Process) {
-            panic!("trapped after {steps} instructions: {trap:x?}");
+        if cpu.vv_ram_read(data_at, 256) != host_data {
+            tally.memory += 1;
+            agreed = false;
+            note(tally, "memory differs".into());
         }
-        steps += 1;
-        assert!(steps < 200_000_000, "did not return");
+        if agreed {
+            tally.agreed += 1;
+        }
     }
-    (cpu.r[0], steps)
-}
 
-#[test]
-fn compiled_code() {
-    let mut total = 0;
-    let text: Vec<u8> = (0..5000u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
-    let run = unsafe { std::mem::transmute::<_, extern "sysv64" fn(u64, u64) -> u64>(fnv as extern "sysv64" fn(*const u8, u64) -> u64) };
-    let (got, steps) = interpret(run, text.as_ptr() as u64, text.len() as u64);
-    assert_eq!(got, fnv(text.as_ptr(), text.len() as u64), "fnv");
-    total += steps;
-
-    let (got, steps) = interpret(fib, 22, 0);
-    assert_eq!(got, fib(22, 0), "fib");
-    total += steps;
-
-    let seed: Vec<u32> = (0..300u32).map(|i| i.wrapping_mul(0x9e37_79b9) ^ (i << 7)).collect();
-    let mut native = seed.clone();
-    let mut emulated = seed.clone();
-    let run = unsafe { std::mem::transmute::<_, extern "sysv64" fn(u64, u64) -> u64>(sort as extern "sysv64" fn(*mut u32, u64) -> u64) };
-    let (got, steps) = interpret(run, emulated.as_mut_ptr() as u64, emulated.len() as u64);
-    assert_eq!(got, sort(native.as_mut_ptr(), native.len() as u64), "sort");
-    assert_eq!(emulated, native, "sorted memory");
-    total += steps;
-
-    for (base, exponent) in [(2u64, 10u64), (0xdead_beef_cafe_f00d, 0xffff_ffff_ffff_fff1), (7, 0)] {
-        let (got, steps) = interpret(modpow, base, exponent);
-        assert_eq!(got, modpow(base, exponent), "modpow");
-        total += steps;
+    let flag_names = |bits: u64| {
+        [(CF, "CF"), (PF, "PF"), (AF, "AF"), (ZF, "ZF"), (SF, "SF"), (OF, "OF")]
+            .iter()
+            .filter(|(b, _)| bits & b != 0)
+            .map(|(_, n)| *n)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let mut clean = 0;
+    let mut agreed = 0;
+    let mut differing = 0;
+    let mut refused = 0;
+    println!("| Instruction | Agreed | Registers | Flags | Memory | Refused | First case |");
+    println!("| --- | --- | --- | --- | --- | --- | --- |");
+    for (name, t) in &tallies {
+        agreed += t.agreed;
+        refused += t.refused;
+        let bad = t.registers.max(t.flags).max(t.memory);
+        differing += bad;
+        if bad == 0 && t.refused == 0 {
+            clean += 1;
+            continue;
+        }
+        let flags = if t.flags == 0 { "0".into() } else { format!("{} ({})", t.flags, flag_names(t.flag_bits)) };
+        println!("| `{name}` | {} | {} | {flags} | {} | {} | `{}` |", t.agreed, t.registers, t.memory, t.refused, t.example);
     }
-    println!("{total} interpreted instructions of compiled code returned what the processor returned");
+    println!();
+    println!(
+        "{CASES} instructions, {} forms: {agreed} agreed, at least {differing} differed, {refused} refused. {clean} forms agreed in every case.",
+        tallies.len()
+    );
+    if differing + refused > 0 {
+        std::process::exit(1);
+    }
 }

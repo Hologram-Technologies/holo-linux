@@ -12,7 +12,7 @@ import { readFile } from 'node:fs/promises';
 import { load } from 'prism-code';
 
 const holoPath = 'app/.prism/build/holo-linux-kernel.holo';
-const wasmPath = 'engine/target/wasm32-unknown-unknown/release/holo_linux_engine.wasm';
+const wasmPath = `${process.env.CARGO_TARGET_DIR ?? 'engine/target'}/wasm32-unknown-unknown/release/holo_linux_engine.wasm`;
 
 const app = await load(holoPath);
 if (!app.identities.verified) throw new Error('the kernel holo did not verify');

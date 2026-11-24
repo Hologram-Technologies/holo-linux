@@ -23,6 +23,11 @@ level = "open"
 statement = """The engine's WebAssembly answers every well-formed page question (6144) and 26480 RAM questions as the built kernel holo does. Measured by engine/tests/kernel-diff.mjs on 2026-11-24. A test of the questions asked, not a proof."""
 
 [[claim]]
-id = "EN-NATIVE"
+id = "EN-CORE-PAGING"
 level = "open"
-statement = """400000 generated integer instructions leave the interpreter's registers, defined flags and memory as they leave one host processor's, and 726794 interpreted instructions of compiler-built code return what that processor returns. Measured by engine/tests/native.rs on 2026-11-24 on one Windows x86-64 desktop. The oracle is that one processor; undefined flags are not compared; the SSE moves are covered only by the compiled code."""
+statement = """Of the 2304 page questions a guest can pose, Hologram's x86-64 core at commit b3f70f8 answers 1734 as the kernel rule does and 570 differently: no-execute is not enforced, the fetch bit of the error code is never set, and SMEP and SMAP are absent. Measured by engine/examples/core_paging.rs on 2026-11-24; the differences are listed in docs/CORE-CONFORMANCE.md."""
+
+[[claim]]
+id = "EN-CORE-NATIVE"
+level = "open"
+statement = """Of 200000 generated integer instructions in 243 forms, Hologram's x86-64 core at commit b3f70f8 leaves registers, defined flags and memory as one host processor does for 189541; it refuses 741 and differs on the rest, in 65 forms. Measured by engine/examples/core_native.rs on 2026-11-24 on one Windows x86-64 desktop. The oracle is that one processor."""

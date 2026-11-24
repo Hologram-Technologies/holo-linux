@@ -10,6 +10,11 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[dev-dependencies]
+# The x86-64 core holo-linux runs on, held here to the kernel and to the host
+# processor. Pinned to one commit; Cargo.lock records it.
+hologram-emulator = { git = "https://github.com/Hologram-Technologies/hologram", rev = "b3f70f8b4914eb39e318322e24c111835c7ac52c" }
+
 [profile.release]
 opt-level = 3
 lto = true
