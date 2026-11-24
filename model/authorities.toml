@@ -1,0 +1,16 @@
+# model/authorities.toml --- what this repository cites rather than proves.
+#
+# An authority is cited, never re-derived. With nothing committed, `checksum`
+# is `none` and `checksum_reason` says why. `realized_by` lists the IDs that
+# are evidence this repository realizes the cited fact; evidence is not proof.
+
+spec = "template/2"
+
+[[authority]]
+id = "INTEL-SDM"
+name = "Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 3A"
+citation = """Intel Corporation, Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 3A: System Programming Guide, chapter 4, Paging: section 4.6, Access Rights, and section 4.7, Page-Fault Exceptions."""
+checksum = "none"
+checksum_reason = """The manual is not vendored: its licence does not allow it, and what is reproduced from it is a set of rules written out in app/src/Kernel/Paging.lex.tex."""
+statement = """Whether a paging access is allowed depends on the present, read/write, user/supervisor and execute-disable bits of the translation and on CR0.WP, IA32_EFER.NXE, CR4.SMEP, CR4.SMAP and EFLAGS.AC, and a refused access raises a page fault whose error code has P in bit 0, W/R in bit 1, U/S in bit 2 and I/D in bit 4. This repository reproduces those rules as it reads them; it does not establish that a processor behaves so."""
+realized_by = ["KP-01", "KP-02", "KP-03", "KP-04", "KP-05", "KP-06"]

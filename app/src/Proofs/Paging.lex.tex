@@ -1,0 +1,136 @@
+\begin{lexlean}{Proofs.Paging}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Paging}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: breaksAbsent,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((not (present =? 1)) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: absent_faults,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksAbsent present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksAbsent]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUserIsolated,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: (((userMode =? 1) && (not (user =? 1))) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: user_isolated,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksUserIsolated present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksUserIsolated]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUserReadOnly,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((((userMode =? 1) && (write =? 1)) && (not (writable =? 1))) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: user_read_only,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksUserReadOnly present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksUserReadOnly]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWriteProtect,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((((wp =? 1) && (write =? 1)) && (not (writable =? 1))) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: write_protect,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksWriteProtect present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksWriteProtect]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoExecute,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((((fetch =? 1) && (nxe =? 1)) && (nx =? 1)) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: no_execute,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksNoExecute present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksNoExecute]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSmep,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: (((((not (userMode =? 1)) && (fetch =? 1)) && (user =? 1)) && (smep =? 1)) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: smep_holds,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksSmep present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksSmep]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSmap,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((((((not (userMode =? 1)) && (not (fetch =? 1))) && (user =? 1)) && (smap =? 1)) && ((ac =? 0) || (implicit =? 1))) && (Kernel.Paging::allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit))
+}
+
+theorem{
+  name: smap_holds,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  statement: ((breaksSmap present writable user nx write fetch userMode wp nxe smep smap ac implicit) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::allowed, Kernel.Paging::smapApplies, Kernel.Paging::supervisorAllowed, Kernel.Paging::userAllowed, breaksSmap]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksCode,
+  parameters: [present : Nat, write : Nat, fetch : Nat, userMode : Nat, nxe : Nat, smep : Nat],
+  result: Bool,
+  body: ((not ((Kernel.Paging::errorCode present write fetch userMode nxe smep) <=? 23)) || ((userMode =? 1) && (not (4 <=? (Kernel.Paging::errorCode present write fetch userMode nxe smep)))))
+}
+
+theorem{
+  name: code_bounds,
+  parameters: [present : Nat, write : Nat, fetch : Nat, userMode : Nat, nxe : Nat, smep : Nat],
+  statement: ((breaksCode present write fetch userMode nxe smep) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::errorCode, breaksCode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: (((Kernel.Paging::accepts length) = true) <-> (length = 14)),
+  proof: linear_arithmetic{definitions: [Kernel.Paging::accepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

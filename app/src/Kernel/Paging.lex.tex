@@ -1,0 +1,74 @@
+\begin{lexlean}{Kernel.Paging}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Wire}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: smapApplies,
+  parameters: [smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((smap =? 1) && ((ac =? 0) || (implicit =? 1)))
+}
+
+definition{
+  name: userAllowed,
+  parameters: [user : Nat, writable : Nat, nx : Nat, write : Nat, fetch : Nat, nxe : Nat],
+  result: Bool,
+  body: ((user =? 1) && (((write =? 0) || (writable =? 1)) && ((fetch =? 0) || (not ((nxe =? 1) && (nx =? 1))))))
+}
+
+definition{
+  name: supervisorAllowed,
+  parameters: [user : Nat, writable : Nat, nx : Nat, write : Nat, fetch : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((((write =? 0) || (writable =? 1)) || (wp =? 0)) && (((fetch =? 1) && ((not ((user =? 1) && (smep =? 1))) && (not ((nxe =? 1) && (nx =? 1))))) || ((not (fetch =? 1)) && (not ((user =? 1) && (smapApplies smap ac implicit))))))
+}
+
+definition{
+  name: allowed,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bool,
+  body: ((present =? 1) && (((userMode =? 1) && (userAllowed user writable nx write fetch nxe)) || ((not (userMode =? 1)) && (supervisorAllowed user writable nx write fetch wp nxe smep smap ac implicit))))
+}
+
+definition{
+  name: errorCode,
+  parameters: [present : Nat, write : Nat, fetch : Nat, userMode : Nat, nxe : Nat, smep : Nat],
+  result: Nat,
+  body: ((((if (present =? 1) then 1 else 0) + (if (write =? 1) then 2 else 0)) + (if (userMode =? 1) then 4 else 0)) + (if ((fetch =? 1) && ((nxe =? 1) || (smep =? 1))) then 16 else 0))
+}
+
+definition{
+  name: accepts,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (length =? 14)
+}
+
+definition{
+  name: wellFormed,
+  parameters: [value : Bytes],
+  result: Bool,
+  body: (((Kernel.Wire::fieldAt value 1 1) <=? 1) && (((Kernel.Wire::fieldAt value 2 1) <=? 1) && (((Kernel.Wire::fieldAt value 3 1) <=? 1) && (((Kernel.Wire::fieldAt value 4 1) <=? 1) && (((Kernel.Wire::fieldAt value 5 1) <=? 1) && (((Kernel.Wire::fieldAt value 6 1) <=? 1) && (((Kernel.Wire::fieldAt value 7 1) <=? 1) && (((Kernel.Wire::fieldAt value 8 1) <=? 1) && (((Kernel.Wire::fieldAt value 9 1) <=? 1) && (((Kernel.Wire::fieldAt value 10 1) <=? 1) && (((Kernel.Wire::fieldAt value 11 1) <=? 1) && (((Kernel.Wire::fieldAt value 12 1) <=? 1) && (((Kernel.Wire::fieldAt value 13 1) <=? 1) && (not (((Kernel.Wire::fieldAt value 5 1) =? 1) && ((Kernel.Wire::fieldAt value 6 1) =? 1)))))))))))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: verdict,
+  parameters: [present : Nat, writable : Nat, user : Nat, nx : Nat, write : Nat, fetch : Nat, userMode : Nat, wp : Nat, nxe : Nat, smep : Nat, smap : Nat, ac : Nat, implicit : Nat],
+  result: Bytes,
+  body: (if (allowed present writable user nx write fetch userMode wp nxe smep smap ac implicit) then (prim utf8_encode "allowed" : Bytes) else (prim append (prim utf8_encode "fault " : Bytes) (Kernel.Wire::decimal (errorCode present write fetch userMode nxe smep)) : Bytes))
+}
+
+definition{
+  name: answer,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if ((accepts (Foundation.Bytes::byteLength value)) && (wellFormed value)) then (verdict (Kernel.Wire::fieldAt value 1 1) (Kernel.Wire::fieldAt value 2 1) (Kernel.Wire::fieldAt value 3 1) (Kernel.Wire::fieldAt value 4 1) (Kernel.Wire::fieldAt value 5 1) (Kernel.Wire::fieldAt value 6 1) (Kernel.Wire::fieldAt value 7 1) (Kernel.Wire::fieldAt value 8 1) (Kernel.Wire::fieldAt value 9 1) (Kernel.Wire::fieldAt value 10 1) (Kernel.Wire::fieldAt value 11 1) (Kernel.Wire::fieldAt value 12 1) (Kernel.Wire::fieldAt value 13 1)) else (prim utf8_encode "invalid request" : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

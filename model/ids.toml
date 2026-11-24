@@ -1,0 +1,91 @@
+# model/ids.toml --- the conformance ID register.
+#
+# Every ID this repository claims. CONFORMANCE.md is generated from this file
+# by `prism-code build`. Levels: some-true (reproduced from an authority),
+# build (constructed here and proved by Lean's kernel), open (measured, never
+# asserted). A build row names its theorems as Module.name. A row with
+# `failure` is a public refusal: the exact response, and in `negative` the
+# build row whose theorems prove its condition.
+
+spec = "template/2"
+
+[[id]]
+id = "KR-01"
+level = "build"
+suite = "ram"
+statement = "An access the kernel calls RAM has a positive length, and its host offset plus its length never exceeds the guest RAM"
+theorems = ["Proofs.Ram.host_within", "Proofs.Ram.positive_length"]
+
+[[id]]
+id = "KR-02"
+level = "build"
+suite = "ram"
+statement = "Low RAM keeps its guest address as its host offset, and no low access overlaps a high access in host memory"
+theorems = ["Proofs.Ram.low_identity", "Proofs.Ram.regions_disjoint"]
+
+[[id]]
+id = "KR-03"
+level = "build"
+suite = "ram"
+statement = "No address from the end of low RAM up to 4 GiB is ever RAM"
+theorems = ["Proofs.Ram.hole_refused"]
+
+[[id]]
+id = "KR-04"
+level = "build"
+suite = "ram"
+statement = "The kernel answers invalid memory map unless low RAM is 1 byte to 3 GiB and high RAM is at most 60 GiB"
+theorems = ["Proofs.Ram.map_valid_decides"]
+failure = "invalid memory map"
+negative = "KR-04"
+
+[[id]]
+id = "KP-01"
+level = "build"
+suite = "paging"
+statement = "An access to a page that is not present is never allowed"
+theorems = ["Proofs.Paging.absent_faults"]
+
+[[id]]
+id = "KP-02"
+level = "build"
+suite = "paging"
+statement = "A user-mode access never reaches a supervisor page and never writes a read-only page"
+theorems = ["Proofs.Paging.user_isolated", "Proofs.Paging.user_read_only"]
+
+[[id]]
+id = "KP-03"
+level = "build"
+suite = "paging"
+statement = "With write protection on, no access in any mode writes a read-only page"
+theorems = ["Proofs.Paging.write_protect"]
+
+[[id]]
+id = "KP-04"
+level = "build"
+suite = "paging"
+statement = "With no-execute enabled, no instruction is fetched from a no-execute page"
+theorems = ["Proofs.Paging.no_execute"]
+
+[[id]]
+id = "KP-05"
+level = "build"
+suite = "paging"
+statement = "With SMEP the supervisor never fetches from a user page, and with SMAP applying it never reads or writes one"
+theorems = ["Proofs.Paging.smep_holds", "Proofs.Paging.smap_holds"]
+
+[[id]]
+id = "KP-06"
+level = "build"
+suite = "paging"
+statement = "A page-fault error code is at most 23, and at least 4 for a user-mode access"
+theorems = ["Proofs.Paging.code_bounds"]
+
+[[id]]
+id = "KW-01"
+level = "build"
+suite = "wire"
+statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question or a 14-byte page question"
+theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly"]
+failure = "invalid request"
+negative = "KW-01"

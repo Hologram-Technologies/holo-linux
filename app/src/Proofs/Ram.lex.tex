@@ -1,0 +1,99 @@
+\begin{lexlean}{Proofs.Ram}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Ram}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+theorem{
+  name: map_valid_decides,
+  parameters: [low : Nat, high : Nat],
+  statement: (((Kernel.Ram::mapValid low high) = true) <-> ((1 <= low) /\ ((low <= 3221225472) /\ (high <= 64424509440)))),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::mapValid]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHostWithin,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  result: Bool,
+  body: (((Kernel.Ram::mapValid low high) && (1 <=? (Kernel.Ram::region address length low high))) && (not (((Kernel.Ram::hostOffset address low) + length) <=? (low + high))))
+}
+
+theorem{
+  name: host_within,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  statement: ((breaksHostWithin address length low high) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::hostOffset, Kernel.Ram::mapValid, Kernel.Ram::region, breaksHostWithin]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPositiveLength,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  result: Bool,
+  body: ((1 <=? (Kernel.Ram::region address length low high)) && (length =? 0))
+}
+
+theorem{
+  name: positive_length,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  statement: ((breaksPositiveLength address length low high) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::region, breaksPositiveLength]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksLowIdentity,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  result: Bool,
+  body: (((Kernel.Ram::mapValid low high) && ((Kernel.Ram::region address length low high) =? 1)) && (not ((Kernel.Ram::hostOffset address low) =? address)))
+}
+
+theorem{
+  name: low_identity,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  statement: ((breaksLowIdentity address length low high) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::hostOffset, Kernel.Ram::mapValid, Kernel.Ram::region, breaksLowIdentity]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksDisjoint,
+  parameters: [lowAddress : Nat, lowLength : Nat, highAddress : Nat, highLength : Nat, low : Nat, high : Nat],
+  result: Bool,
+  body: ((((Kernel.Ram::mapValid low high) && ((Kernel.Ram::region lowAddress lowLength low high) =? 1)) && ((Kernel.Ram::region highAddress highLength low high) =? 2)) && (not (((Kernel.Ram::hostOffset lowAddress low) + lowLength) <=? (Kernel.Ram::hostOffset highAddress low))))
+}
+
+theorem{
+  name: regions_disjoint,
+  parameters: [lowAddress : Nat, lowLength : Nat, highAddress : Nat, highLength : Nat, low : Nat, high : Nat],
+  statement: ((breaksDisjoint lowAddress lowLength highAddress highLength low high) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::hostOffset, Kernel.Ram::mapValid, Kernel.Ram::region, breaksDisjoint]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksHole,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  result: Bool,
+  body: (((low <=? address) && (address <? 4294967296)) && (not ((Kernel.Ram::region address length low high) =? 0)))
+}
+
+theorem{
+  name: hole_refused,
+  parameters: [address : Nat, length : Nat, low : Nat, high : Nat],
+  statement: ((breaksHole address length low high) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::region, breaksHole]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: (((Kernel.Ram::accepts length) = true) <-> (length = 33)),
+  proof: linear_arithmetic{definitions: [Kernel.Ram::accepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

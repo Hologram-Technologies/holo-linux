@@ -1,0 +1,11 @@
+# Gate evidence
+
+A gate is evidence only after a planted defect shows it can fail. Each row is a
+defect planted in the model, the command run, what it answered, and the result
+once the model was restored. Run 2026-11-24 with prism-code 0.11.1.
+
+| Defect planted | Command | Diagnostic | Restored |
+| --- | --- | --- | --- |
+| `Kernel.Paging.userAllowed` accepts a page whose user bit is 0 (`user <=? 1` for `user =? 1`) | `prism-code check --json` | exit 1; `user_isolated: not proved`; `contract.theorem-unproved` on KP-02 | 16 of 16 proved |
+| `Kernel.Ram.region` tests the start of an access, not its end (`address <=? low`) | `prism-code check --json` | exit 1; `host_within`, `regions_disjoint` and `hole_refused` not proved; KR-01, KR-02, KR-03 refused | 16 of 16 proved |
+| `module_prefix` changed in `app/lexlean.toml` without a relock | `prism-code check --json` | `LLC0102`: `lexlean.lock` is stale | config restored |
