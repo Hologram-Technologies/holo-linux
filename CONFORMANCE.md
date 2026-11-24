@@ -54,3 +54,5 @@ An authority is cited, never re-derived: what it states is not claimed as establ
 
 | ID | Level | Claim |
 | --- | --- | --- |
+| `EN-KERNEL` | `open` | """The engine's WebAssembly answers every well-formed page question (6144) and 26480 RAM questions as the built kernel holo does. Measured by engine/tests/kernel-diff.mjs on 2026-11-24. A test of the questions asked, not a proof.""" |
+| `EN-NATIVE` | `open` | """400000 generated integer instructions leave the interpreter's registers, defined flags and memory as they leave one host processor's, and 726794 interpreted instructions of compiler-built code return what that processor returns. Measured by engine/tests/native.rs on 2026-11-24 on one Windows x86-64 desktop. The oracle is that one processor; undefined flags are not compared; the SSE moves are covered only by the compiled code.""" |

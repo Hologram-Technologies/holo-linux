@@ -1,0 +1,15 @@
+{
+  "name": "holo-linux",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "prism-code check --json",
+    "build": "prism-code build --json",
+    "verify": "prism-code verify --json",
+    "test:kernel": "cargo build --manifest-path engine/Cargo.toml --release --target wasm32-unknown-unknown && node engine/tests/kernel-diff.mjs",
+    "test:native": "cargo test --manifest-path engine/Cargo.toml --release --test native -- --nocapture"
+  },
+  "devDependencies": {
+    "prism-code": "0.11.1"
+  }
+}

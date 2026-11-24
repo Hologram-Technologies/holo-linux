@@ -12,3 +12,11 @@
 
 # What prism-code records about the last check and build, per machine.
 **/session.json
+
+# Engine build output and installed packages.
+engine/target/
+node_modules/
+
+# Engine build output and installed packages.
+engine/target/
+node_modules/
