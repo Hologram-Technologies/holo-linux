@@ -26,8 +26,9 @@ acceptance vectors. [CONFORMANCE.md](CONFORMANCE.md) is generated from
 The machine it runs (`Kernel.Machine`, proof in `Proofs.Machine`). Asked the
 17-byte request `holospace.machine`, the app answers `machine blake3:<label>`:
 the BLAKE3 label of a `holospace/machine/1` record that names, each by its own
-label, Hologram's x86-64 emulator and a snapshot of Alpine Linux 3.24.4 at its
-prompt. holospace-shell builds that record (`machine/build-x64.mjs`). Its
+label, Hologram's x86-64 emulator and a snapshot of real Alpine Linux 3.24.4:
+booted from Alpine's official virt ISO with Alpine's own kernel, initramfs and
+OpenRC, logged in as root, at its shell prompt. holospace-shell builds that record (`machine/build-x64.mjs`). Its
 `space.html` asks every app this question; for this one it fetches each part by
 its label, takes it only if its bytes are that label, resumes Alpine, and
 answers the app's View from it: a request is a command line, the answer what
