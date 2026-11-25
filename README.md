@@ -19,9 +19,22 @@ a kernel rule on the hot path and are tested against it.
 
 ## What is proved today
 
-`npx prism-code check` has Lean's kernel prove 16 theorems; `build` replays 37
+`npx prism-code check` has Lean's kernel prove 17 theorems; `build` replays 40
 acceptance vectors. [CONFORMANCE.md](CONFORMANCE.md) is generated from
 [model/ids.toml](model/ids.toml).
+
+The machine it runs (`Kernel.Machine`, proof in `Proofs.Machine`). Asked the
+17-byte request `holospace.machine`, the app answers `machine blake3:<label>`:
+the BLAKE3 label of a `holospace/machine/1` record that names, each by its own
+label, Hologram's x86-64 emulator and a snapshot of Alpine Linux 3.24.4 at its
+prompt. holospace-shell builds that record (`machine/build-x64.mjs`). Its
+`space.html` asks every app this question; for this one it fetches each part by
+its label, takes it only if its bytes are that label, resumes Alpine, and
+answers the app's View from it: a request is a command line, the answer what
+Alpine printed. The app's own label therefore pins the whole machine.
+
+- Only a 17-byte request can be answered with the machine's name.
+- The name itself is an acceptance vector, replayed by `build`, not a theorem.
 
 Guest memory (`Kernel.Ram`, proofs in `Proofs.Ram`). Guest RAM is a low region
 from 0, at most 3 GiB, and a high region from 4 GiB, at most 60 GiB.
@@ -74,6 +87,8 @@ the page-fault error code.
 3. Compiler from x86-64 to WebAssembly; the same tests pass compiled and interpreted.
 4. Durable disk, suspend, resume, offline.
 5. Runs under holospace-shell through its lifecycle kernel, sharing `/workspace`.
+   **Started:** the app names its machine and `space.html` runs it; the View is a
+   command form, not yet a terminal.
 6. More than one core, network, graphical desktop.
 
 ## Working here

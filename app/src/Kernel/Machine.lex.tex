@@ -1,0 +1,32 @@
+\begin{lexlean}{Kernel.Machine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Wire}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: accepts,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (length =? 17)
+}
+
+definition{
+  name: asks,
+  parameters: [value : Bytes],
+  result: Bool,
+  body: (((Kernel.Wire::fieldAt value 0 8) =? 7525352728293302627) && (((Kernel.Wire::fieldAt value 8 8) =? 7290885111806454126) && ((Kernel.Wire::fieldAt value 16 1) =? 101))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: answer,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if ((accepts (Foundation.Bytes::byteLength value)) && (asks value)) then (prim utf8_encode "machine blake3:9734cabe40796ce3af6ff082a5aff0f1d0781f6c2cac0ac898897fc06329d174" : Bytes) else (prim utf8_encode "invalid request" : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
