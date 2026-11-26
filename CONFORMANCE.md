@@ -40,7 +40,13 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question or a 14-byte page question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, refuses with `invalid request` |
+| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
+
+## machine
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KM-01` | `build` | The kernel names the machine it runs only in answer to a 17-byte request | `Proofs.Machine.accepts_exactly` |
 
 ## Cited authorities
 

@@ -85,7 +85,14 @@ theorems = ["Proofs.Paging.code_bounds"]
 id = "KW-01"
 level = "build"
 suite = "wire"
-statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question or a 14-byte page question"
-theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly"]
+statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question or the 17-byte machine question"
+theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly", "Proofs.Machine.accepts_exactly"]
 failure = "invalid request"
 negative = "KW-01"
+
+[[id]]
+id = "KM-01"
+level = "build"
+suite = "machine"
+statement = "The kernel names the machine it runs only in answer to a 17-byte request"
+theorems = ["Proofs.Machine.accepts_exactly"]
