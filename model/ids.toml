@@ -85,8 +85,8 @@ theorems = ["Proofs.Paging.code_bounds"]
 id = "KW-01"
 level = "build"
 suite = "wire"
-statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory or the 17-byte machine question"
-theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly", "Proofs.Cpu.accepts_exactly", "Proofs.Catalog.shape_exactly", "Proofs.Profile.accepts_exactly", "Proofs.Profile.zero_invalid", "Proofs.Machine.accepts_exactly"]
+statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory, a 9-byte record question or the 17-byte machine question"
+theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly", "Proofs.Cpu.accepts_exactly", "Proofs.Catalog.shape_exactly", "Proofs.Profile.accepts_exactly", "Proofs.Profile.zero_invalid", "Proofs.Record.accepts_exactly", "Proofs.Machine.accepts_exactly"]
 failure = "invalid request"
 negative = "KW-01"
 
@@ -196,3 +196,30 @@ statement = "Once cores and memory are nonzero, the kernel answers not enough me
 theorems = ["Proofs.Profile.refusal_exactly"]
 failure = "not enough memory"
 negative = "KF-04"
+
+[[id]]
+id = "KD-01"
+level = "build"
+suite = "record"
+statement = "A display mode the kernel accepts is 640 to 4095 pixels across and 480 to 4095 down, each a multiple of 8"
+theorems = ["Proofs.Record.display_mode_bounds", "Proofs.Record.display_aligned"]
+failure = "invalid display"
+negative = "KD-01"
+
+[[id]]
+id = "KD-02"
+level = "build"
+suite = "record"
+statement = "A display mode the kernel accepts fills at most half the machine's 8 MiB framebuffer, at 4 bytes a pixel"
+theorems = ["Proofs.Record.display_within_half_framebuffer"]
+failure = "invalid display"
+negative = "KD-02"
+
+[[id]]
+id = "KD-03"
+level = "build"
+suite = "record"
+statement = "A terminal size the kernel accepts is 1 to 1000 columns and 1 to 1000 rows"
+theorems = ["Proofs.Record.terminal_bounds"]
+failure = "invalid terminal"
+negative = "KD-03"
