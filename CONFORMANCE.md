@@ -40,7 +40,7 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Profile.accepts_exactly`, `Proofs.Profile.zero_invalid`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
+| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory, a 9-byte record question or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Profile.accepts_exactly`, `Proofs.Profile.zero_invalid`, `Proofs.Record.accepts_exactly`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
 
 ## machine
 
@@ -75,6 +75,14 @@ The three honesty levels (R2):
 | `KF-02` | `build` | The memory map an answered guest RAM gives, that RAM as low RAM and no high RAM, is one the kernel accepts as valid | `Proofs.Profile.map_valid` |
 | `KF-03` | `build` | The kernel answers 1 to 8 workers, and fewer workers than cores whenever there are at least 2 cores | `Proofs.Profile.workers_below_cores`, `Proofs.Profile.workers_bounds` |
 | `KF-04` | `build` | Once cores and memory are nonzero, the kernel answers not enough memory to a profile question exactly when half the device memory is below 512 MiB | `Proofs.Profile.refusal_exactly`, refuses with `not enough memory` |
+
+## record
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KD-01` | `build` | A display mode the kernel accepts is 640 to 4095 pixels across and 480 to 4095 down, each a multiple of 8 | `Proofs.Record.display_mode_bounds`, `Proofs.Record.display_aligned`, refuses with `invalid display` |
+| `KD-02` | `build` | A display mode the kernel accepts fills at most half the machine's 8 MiB framebuffer, at 4 bytes a pixel | `Proofs.Record.display_within_half_framebuffer`, refuses with `invalid display` |
+| `KD-03` | `build` | A terminal size the kernel accepts is 1 to 1000 columns and 1 to 1000 rows | `Proofs.Record.terminal_bounds`, refuses with `invalid terminal` |
 
 ## Cited authorities
 

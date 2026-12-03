@@ -1,0 +1,83 @@
+\begin{lexlean}{Proofs.Record}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Record}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: breaksFrame,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  result: Bool,
+  body: ((Kernel.Record::displayFits width height frame) && (not (frame <=? 4194304)))
+}
+
+theorem{
+  name: display_within_half_framebuffer,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  statement: ((breaksFrame width height frame) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Record::displayFits, breaksFrame]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksMode,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  result: Bool,
+  body: ((Kernel.Record::displayFits width height frame) && ((width <? 640) || ((4095 <? width) || ((height <? 480) || (4095 <? height)))))
+}
+
+theorem{
+  name: display_mode_bounds,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  statement: ((breaksMode width height frame) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Record::displayFits, breaksMode]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAligned,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  result: Bool,
+  body: ((Kernel.Record::displayFits width height frame) && ((1 <=? (prim remainder width 8 0 : Nat)) || (1 <=? (prim remainder height 8 0 : Nat))))
+}
+
+theorem{
+  name: display_aligned,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  statement: ((breaksAligned width height frame) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Record::displayFits, breaksAligned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTerminal,
+  parameters: [columns : Nat, rows : Nat],
+  result: Bool,
+  body: ((Kernel.Record::terminalFits columns rows) && ((columns <? 1) || ((1000 <? columns) || ((rows <? 1) || (1000 <? rows)))))
+}
+
+theorem{
+  name: terminal_bounds,
+  parameters: [columns : Nat, rows : Nat],
+  statement: ((breaksTerminal columns rows) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Record::terminalFits, breaksTerminal]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAccepts,
+  parameters: [length : Nat],
+  result: Bool,
+  body: ((Kernel.Record::accepts length) && (not (length =? 9)))
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: ((breaksAccepts length) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Record::accepts, breaksAccepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

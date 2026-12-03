@@ -1,0 +1,52 @@
+\begin{lexlean}{Kernel.Record}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Wire}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: frameBytes,
+  parameters: [width : Nat, height : Nat],
+  result: Nat,
+  body: (prim multiply (prim multiply width height : Nat) 4 : Nat)
+}
+
+definition{
+  name: displayFits,
+  parameters: [width : Nat, height : Nat, frame : Nat],
+  result: Bool,
+  body: ((640 <=? width) && ((width <=? 4095) && ((480 <=? height) && ((height <=? 4095) && (((prim remainder width 8 0 : Nat) =? 0) && (((prim remainder height 8 0 : Nat) =? 0) && (frame <=? 4194304)))))))
+}
+
+definition{
+  name: terminalFits,
+  parameters: [columns : Nat, rows : Nat],
+  result: Bool,
+  body: ((1 <=? columns) && ((columns <=? 1000) && ((1 <=? rows) && (rows <=? 1000))))
+}
+
+definition{
+  name: accepts,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (length =? 9)
+}
+
+definition{
+  name: verdict,
+  parameters: [width : Nat, height : Nat, columns : Nat, rows : Nat],
+  result: Bytes,
+  body: (if (displayFits width height (frameBytes width height)) then (if (terminalFits columns rows) then (prim append (prim utf8_encode "record " : Bytes) (Kernel.Wire::decimal (frameBytes width height)) : Bytes) else (prim utf8_encode "invalid terminal" : Bytes)) else (prim utf8_encode "invalid display" : Bytes))
+}
+
+definition{
+  name: answer,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (accepts (Foundation.Bytes::byteLength value)) then (verdict (Kernel.Wire::fieldAt value 1 2) (Kernel.Wire::fieldAt value 3 2) (Kernel.Wire::fieldAt value 5 2) (Kernel.Wire::fieldAt value 7 2)) else (prim utf8_encode "invalid request" : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
