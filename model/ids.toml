@@ -85,8 +85,8 @@ theorems = ["Proofs.Paging.code_bounds"]
 id = "KW-01"
 level = "build"
 suite = "wire"
-statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question or the 17-byte machine question"
-theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly", "Proofs.Machine.accepts_exactly"]
+statement = "The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry or the 17-byte machine question"
+theorems = ["Proofs.Ram.accepts_exactly", "Proofs.Paging.accepts_exactly", "Proofs.Cpu.accepts_exactly", "Proofs.Catalog.shape_exactly", "Proofs.Machine.accepts_exactly"]
 failure = "invalid request"
 negative = "KW-01"
 
@@ -96,3 +96,73 @@ level = "build"
 suite = "machine"
 statement = "The kernel names the machine it runs only in answer to a 17-byte request"
 theorems = ["Proofs.Machine.accepts_exactly"]
+
+[[id]]
+id = "KC-01"
+level = "build"
+suite = "cpu"
+statement = "Every feature bit the core advertises in CPUID leaf 1 ECX and EDX, leaf 7 subleaf 0 EBX and EDX, and leaf 0x80000001 ECX and EDX is a feature its decoder implements"
+theorems = ["Proofs.Cpu.advertised_within_implemented", "Proofs.Cpu.feature_registers_advertised"]
+
+[[id]]
+id = "KC-02"
+level = "build"
+suite = "cpu"
+statement = "The core does not yet implement the x86-64-v2 baseline: SSE3, SSSE3, SSE4.1 and SSE4.2 are absent from its implemented leaf 1 ECX features"
+theorems = ["Proofs.Cpu.v2_baseline_absent"]
+
+[[id]]
+id = "KC-03"
+level = "build"
+suite = "cpu"
+statement = "The kernel answers a 9-byte CPUID question with the core's EAX, EBX, ECX and EDX for that leaf and subleaf, all zero for an unknown leaf and for leaf 7 with a nonzero subleaf"
+theorems = ["Proofs.Cpu.accepts_exactly", "Proofs.Cpu.leaf7_subleaf_zeroes", "Proofs.Cpu.unknown_leaf_zeroes"]
+
+[[id]]
+id = "KC-04"
+level = "open"
+suite = "cpu"
+statement = "The core's Rust CPUID answers match the model for every leaf and subleaf"
+
+[[id]]
+id = "KK-01"
+level = "build"
+suite = "catalog"
+statement = "The kernel answers catalog ok with the count only when the catalog passes, in this order, its length and count, every id, every label and no duplicate id"
+theorems = ["Proofs.Catalog.catalog_applies_every_rule", "Proofs.Catalog.refusal_precedence"]
+
+[[id]]
+id = "KK-02"
+level = "build"
+suite = "catalog"
+statement = "The kernel answers invalid request to a catalog whose count is not 1 to 24 or whose length is not 2 bytes plus 40 per entry, and an accepted catalog fits the 1024-byte request maximum"
+theorems = ["Proofs.Catalog.shape_exactly", "Proofs.Catalog.shape_within_maximum", "Proofs.Catalog.refusal_precedence"]
+failure = "invalid request"
+negative = "KK-02"
+
+[[id]]
+id = "KK-03"
+level = "build"
+suite = "catalog"
+statement = "The kernel answers invalid id to a catalog with an id that does not start with a-z, 0-9 or a dash, or that has a byte other than these or a zero, or a nonzero byte after a zero"
+theorems = ["Proofs.Catalog.id_applies_every_rule", "Proofs.Catalog.char_range", "Proofs.Catalog.pad_range", "Proofs.Catalog.gap_closes", "Proofs.Catalog.refusal_precedence"]
+failure = "invalid id"
+negative = "KK-03"
+
+[[id]]
+id = "KK-04"
+level = "build"
+suite = "catalog"
+statement = "The kernel answers invalid label to a catalog with an all-zero digest once its length and ids are valid"
+theorems = ["Proofs.Catalog.label_nonzero", "Proofs.Catalog.refusal_precedence"]
+failure = "invalid label"
+negative = "KK-04"
+
+[[id]]
+id = "KK-05"
+level = "build"
+suite = "catalog"
+statement = "The kernel answers duplicate id to a catalog in which two entries share an id once its length, ids and labels are valid"
+theorems = ["Proofs.Catalog.same_id_symmetric", "Proofs.Catalog.same_id_reflexive", "Proofs.Catalog.refusal_precedence"]
+failure = "duplicate id"
+negative = "KK-05"

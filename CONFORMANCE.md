@@ -40,13 +40,32 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
+| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
 
 ## machine
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
 | `KM-01` | `build` | The kernel names the machine it runs only in answer to a 17-byte request | `Proofs.Machine.accepts_exactly` |
+
+## cpu
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KC-01` | `build` | Every feature bit the core advertises in CPUID leaf 1 ECX and EDX, leaf 7 subleaf 0 EBX and EDX, and leaf 0x80000001 ECX and EDX is a feature its decoder implements | `Proofs.Cpu.advertised_within_implemented`, `Proofs.Cpu.feature_registers_advertised` |
+| `KC-02` | `build` | The core does not yet implement the x86-64-v2 baseline: SSE3, SSSE3, SSE4.1 and SSE4.2 are absent from its implemented leaf 1 ECX features | `Proofs.Cpu.v2_baseline_absent` |
+| `KC-03` | `build` | The kernel answers a 9-byte CPUID question with the core's EAX, EBX, ECX and EDX for that leaf and subleaf, all zero for an unknown leaf and for leaf 7 with a nonzero subleaf | `Proofs.Cpu.accepts_exactly`, `Proofs.Cpu.leaf7_subleaf_zeroes`, `Proofs.Cpu.unknown_leaf_zeroes` |
+| `KC-04` | `open` | The core's Rust CPUID answers match the model for every leaf and subleaf |  |
+
+## catalog
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KK-01` | `build` | The kernel answers catalog ok with the count only when the catalog passes, in this order, its length and count, every id, every label and no duplicate id | `Proofs.Catalog.catalog_applies_every_rule`, `Proofs.Catalog.refusal_precedence` |
+| `KK-02` | `build` | The kernel answers invalid request to a catalog whose count is not 1 to 24 or whose length is not 2 bytes plus 40 per entry, and an accepted catalog fits the 1024-byte request maximum | `Proofs.Catalog.shape_exactly`, `Proofs.Catalog.shape_within_maximum`, `Proofs.Catalog.refusal_precedence`, refuses with `invalid request` |
+| `KK-03` | `build` | The kernel answers invalid id to a catalog with an id that does not start with a-z, 0-9 or a dash, or that has a byte other than these or a zero, or a nonzero byte after a zero | `Proofs.Catalog.id_applies_every_rule`, `Proofs.Catalog.char_range`, `Proofs.Catalog.pad_range`, `Proofs.Catalog.gap_closes`, `Proofs.Catalog.refusal_precedence`, refuses with `invalid id` |
+| `KK-04` | `build` | The kernel answers invalid label to a catalog with an all-zero digest once its length and ids are valid | `Proofs.Catalog.label_nonzero`, `Proofs.Catalog.refusal_precedence`, refuses with `invalid label` |
+| `KK-05` | `build` | The kernel answers duplicate id to a catalog in which two entries share an id once its length, ids and labels are valid | `Proofs.Catalog.same_id_symmetric`, `Proofs.Catalog.same_id_reflexive`, `Proofs.Catalog.refusal_precedence`, refuses with `duplicate id` |
 
 ## Cited authorities
 

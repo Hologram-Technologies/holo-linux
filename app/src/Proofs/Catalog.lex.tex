@@ -1,0 +1,139 @@
+\begin{lexlean}{Proofs.Catalog}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Catalog}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+theorem{
+  name: shape_exactly,
+  parameters: [length : Nat, count : Nat],
+  statement: (((Kernel.Catalog::shapeOk length count) = true) <-> ((1 <= count) /\ ((count <= 24) /\ (length = (2 + (prim multiply 40 count : Nat)))))),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::shapeOk]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksShapeMaximum,
+  parameters: [length : Nat, count : Nat],
+  result: Bool,
+  body: ((Kernel.Catalog::shapeOk length count) && (not ((42 <=? length) && (length <=? 962))))
+}
+
+theorem{
+  name: shape_within_maximum,
+  parameters: [length : Nat, count : Nat],
+  statement: ((breaksShapeMaximum length count) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::shapeOk, breaksShapeMaximum]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksCharRange,
+  parameters: [byte : Nat],
+  result: Bool,
+  body: ((Kernel.Catalog::charOk byte) && (not ((45 <=? byte) && (byte <=? 122))))
+}
+
+theorem{
+  name: char_range,
+  parameters: [byte : Nat],
+  statement: ((breaksCharRange byte) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::charOk, breaksCharRange]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPadRange,
+  parameters: [byte : Nat],
+  result: Bool,
+  body: ((Kernel.Catalog::padOk byte) && (not ((byte =? 0) || ((45 <=? byte) && (byte <=? 122)))))
+}
+
+theorem{
+  name: pad_range,
+  parameters: [byte : Nat],
+  statement: ((breaksPadRange byte) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::charOk, Kernel.Catalog::padOk, breaksPadRange]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGapCloses,
+  parameters: [before : Nat, after : Nat],
+  result: Bool,
+  body: (((Kernel.Catalog::gapFree before after) && (before =? 0)) && (not (after =? 0)))
+}
+
+theorem{
+  name: gap_closes,
+  parameters: [before : Nat, after : Nat],
+  statement: ((breaksGapCloses before after) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::gapFree, breaksGapCloses]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: id_applies_every_rule,
+  parameters: [b0 : Nat, b1 : Nat, b2 : Nat, b3 : Nat, b4 : Nat, b5 : Nat, b6 : Nat, b7 : Nat],
+  statement: ((Kernel.Catalog::idShape b0 b1 b2 b3 b4 b5 b6 b7) = ((Kernel.Catalog::charOk b0) && (((Kernel.Catalog::padOk b1) && ((Kernel.Catalog::padOk b2) && ((Kernel.Catalog::padOk b3) && ((Kernel.Catalog::padOk b4) && ((Kernel.Catalog::padOk b5) && ((Kernel.Catalog::padOk b6) && (Kernel.Catalog::padOk b7))))))) && ((Kernel.Catalog::gapFree b1 b2) && ((Kernel.Catalog::gapFree b2 b3) && ((Kernel.Catalog::gapFree b3 b4) && ((Kernel.Catalog::gapFree b4 b5) && ((Kernel.Catalog::gapFree b5 b6) && (Kernel.Catalog::gapFree b6 b7))))))))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: label_nonzero,
+  parameters: [w0 : Nat, w1 : Nat, w2 : Nat, w3 : Nat],
+  statement: (((Kernel.Catalog::labelOk w0 w1 w2 w3) = true) <-> (1 <= ((w0 + w1) + (w2 + w3)))),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::labelOk]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSameIdSymmetric,
+  parameters: [a0 : Nat, a1 : Nat, a2 : Nat, a3 : Nat, a4 : Nat, a5 : Nat, a6 : Nat, a7 : Nat, b0 : Nat, b1 : Nat, b2 : Nat, b3 : Nat, b4 : Nat, b5 : Nat, b6 : Nat, b7 : Nat],
+  result: Bool,
+  body: ((Kernel.Catalog::sameId a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7) && (not (Kernel.Catalog::sameId b0 b1 b2 b3 b4 b5 b6 b7 a0 a1 a2 a3 a4 a5 a6 a7)))
+}
+
+theorem{
+  name: same_id_symmetric,
+  parameters: [a0 : Nat, a1 : Nat, a2 : Nat, a3 : Nat, a4 : Nat, a5 : Nat, a6 : Nat, a7 : Nat, b0 : Nat, b1 : Nat, b2 : Nat, b3 : Nat, b4 : Nat, b5 : Nat, b6 : Nat, b7 : Nat],
+  statement: ((breaksSameIdSymmetric a0 a1 a2 a3 a4 a5 a6 a7 b0 b1 b2 b3 b4 b5 b6 b7) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::sameId, breaksSameIdSymmetric]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: same_id_reflexive,
+  parameters: [a0 : Nat, a1 : Nat, a2 : Nat, a3 : Nat, a4 : Nat, a5 : Nat, a6 : Nat, a7 : Nat],
+  statement: ((Kernel.Catalog::sameId a0 a1 a2 a3 a4 a5 a6 a7 a0 a1 a2 a3 a4 a5 a6 a7) = true),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::sameId]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPrecedence,
+  parameters: [shape : Nat, ids : Nat, labels : Nat, duplicate : Nat],
+  result: Bool,
+  body: (((not (shape =? 1)) && (not ((Kernel.Catalog::refusalOf (shape =? 1) (ids =? 1) (labels =? 1) (duplicate =? 1)) =? 1))) || ((((shape =? 1) && (not (ids =? 1))) && (not ((Kernel.Catalog::refusalOf (shape =? 1) (ids =? 1) (labels =? 1) (duplicate =? 1)) =? 2))) || ((((shape =? 1) && ((ids =? 1) && (not (labels =? 1)))) && (not ((Kernel.Catalog::refusalOf (shape =? 1) (ids =? 1) (labels =? 1) (duplicate =? 1)) =? 3))) || ((((shape =? 1) && ((ids =? 1) && ((labels =? 1) && (duplicate =? 1)))) && (not ((Kernel.Catalog::refusalOf (shape =? 1) (ids =? 1) (labels =? 1) (duplicate =? 1)) =? 4))) || (((shape =? 1) && ((ids =? 1) && ((labels =? 1) && (not (duplicate =? 1))))) && (not ((Kernel.Catalog::refusalOf (shape =? 1) (ids =? 1) (labels =? 1) (duplicate =? 1)) =? 0)))))))
+}
+
+theorem{
+  name: refusal_precedence,
+  parameters: [shape : Nat, ids : Nat, labels : Nat, duplicate : Nat],
+  statement: ((breaksPrecedence shape ids labels duplicate) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Catalog::refusalOf, breaksPrecedence]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: catalog_applies_every_rule,
+  parameters: [value : Bytes],
+  statement: ((Kernel.Catalog::refusal value) = (Kernel.Catalog::refusalOf (Kernel.Catalog::shapeOk (Foundation.Bytes::byteLength value) (Kernel.Catalog::countOf value)) (Kernel.Catalog::idsFrom value 2 (Kernel.Catalog::countOf value)) (Kernel.Catalog::labelsFrom value 2 (Kernel.Catalog::countOf value)) (Kernel.Catalog::duplicateFrom value 2 (Kernel.Catalog::countOf value)))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,140 @@
+\begin{lexlean}{Kernel.Cpu}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Wire}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{name: leaf1EcxAdvertised, parameters: [], result: Nat, body: 1073872896}
+
+definition{name: leaf1EdxAdvertised, parameters: [], result: Nat, body: 126614527}
+
+definition{name: leaf7EbxAdvertised, parameters: [], result: Nat, body: 262144}
+
+definition{name: leaf7EdxAdvertised, parameters: [], result: Nat, body: 536870912}
+
+definition{name: extendedEcxAdvertised, parameters: [], result: Nat, body: 1}
+
+definition{name: extendedEdxAdvertised, parameters: [], result: Nat, body: 537921536}
+
+definition{name: leaf1EcxImplemented, parameters: [], result: Nat, body: 1082269696}
+
+definition{name: leaf1EdxImplemented, parameters: [], result: Nat, body: 126614527}
+
+definition{name: leaf7EbxImplemented, parameters: [], result: Nat, body: 262144}
+
+definition{name: leaf7EdxImplemented, parameters: [], result: Nat, body: 536870912}
+
+definition{name: extendedEcxImplemented, parameters: [], result: Nat, body: 33}
+
+definition{name: extendedEdxImplemented, parameters: [], result: Nat, body: 537921536}
+
+definition{name: sse3, parameters: [], result: Nat, body: 1}
+
+definition{name: ssse3, parameters: [], result: Nat, body: 512}
+
+definition{name: sse41, parameters: [], result: Nat, body: 524288}
+
+definition{name: sse42, parameters: [], result: Nat, body: 1048576}
+
+definition{name: maximumBasicLeaf, parameters: [], result: Nat, body: 16}
+
+definition{name: maximumExtendedLeaf, parameters: [], result: Nat, body: 2147483656}
+
+definition{name: vendorEbx, parameters: [], result: Nat, body: 1752462657}
+
+definition{name: vendorEcx, parameters: [], result: Nat, body: 1145913699}
+
+definition{name: vendorEdx, parameters: [], result: Nat, body: 1769238117}
+
+definition{name: brandEax, parameters: [], result: Nat, body: 1869377352}
+
+definition{name: brandEbx, parameters: [], result: Nat, body: 1634759539}
+
+definition{name: brandEcx, parameters: [], result: Nat, body: 761623395}
+
+definition{name: brandEdx, parameters: [], result: Nat, body: 875984984}
+
+definition{
+  name: bitsWithinFrom,
+  parameters: [inner : Nat, outer : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => (inner =? 0)
+    | Nat.succ rest => (if (((prim remainder inner 2 0 : Nat) =? 1) && ((prim remainder outer 2 0 : Nat) =? 0)) then false else (bitsWithinFrom (prim quotient inner 2 0 : Nat) (prim quotient outer 2 0 : Nat) rest))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: bitsWithin,
+  parameters: [inner : Nat, outer : Nat],
+  result: Bool,
+  body: (bitsWithinFrom inner outer 32)
+}
+
+definition{
+  name: hasFeature,
+  parameters: [mask : Nat, feature : Nat],
+  result: Bool,
+  body: ((prim remainder (prim quotient mask feature 0 : Nat) 2 0 : Nat) =? 1)
+}
+
+definition{
+  name: brandLeaf,
+  parameters: [leaf : Nat],
+  result: Bool,
+  body: ((2147483650 <=? leaf) && (leaf <=? 2147483652))
+}
+
+definition{
+  name: eaxOf,
+  parameters: [leaf : Nat, subleaf : Nat],
+  result: Nat,
+  body: (if (leaf =? 0) then (maximumBasicLeaf) else (if (leaf =? 1) then 1536 else (if (leaf =? 2147483648) then (maximumExtendedLeaf) else (if (brandLeaf leaf) then (brandEax) else (if (leaf =? 2147483656) then 12328 else 0)))))
+}
+
+definition{
+  name: ebxOf,
+  parameters: [leaf : Nat, subleaf : Nat],
+  result: Nat,
+  body: (if (leaf =? 0) then (vendorEbx) else (if (leaf =? 1) then 2048 else (if (leaf =? 7) then (if (subleaf =? 0) then (leaf7EbxAdvertised) else 0) else (if (leaf =? 2147483648) then (vendorEbx) else (if (brandLeaf leaf) then (brandEbx) else 0)))))
+}
+
+definition{
+  name: ecxOf,
+  parameters: [leaf : Nat, subleaf : Nat],
+  result: Nat,
+  body: (if (leaf =? 0) then (vendorEcx) else (if (leaf =? 1) then (leaf1EcxAdvertised) else (if (leaf =? 2147483648) then (vendorEcx) else (if (leaf =? 2147483649) then (extendedEcxAdvertised) else (if (brandLeaf leaf) then (brandEcx) else 0)))))
+}
+
+definition{
+  name: edxOf,
+  parameters: [leaf : Nat, subleaf : Nat],
+  result: Nat,
+  body: (if (leaf =? 0) then (vendorEdx) else (if (leaf =? 1) then (leaf1EdxAdvertised) else (if (leaf =? 7) then (if (subleaf =? 0) then (leaf7EdxAdvertised) else 0) else (if (leaf =? 2147483648) then (vendorEdx) else (if (leaf =? 2147483649) then (extendedEdxAdvertised) else (if (brandLeaf leaf) then (brandEdx) else 0))))))
+}
+
+definition{
+  name: accepts,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (length =? 9)
+}
+
+definition{
+  name: verdict,
+  parameters: [leaf : Nat, subleaf : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "cpuid " : Bytes) (prim append (Kernel.Wire::decimal (eaxOf leaf subleaf)) (prim append 0x20 (prim append (Kernel.Wire::decimal (ebxOf leaf subleaf)) (prim append 0x20 (prim append (Kernel.Wire::decimal (ecxOf leaf subleaf)) (prim append 0x20 (Kernel.Wire::decimal (edxOf leaf subleaf)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: answer,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (accepts (Foundation.Bytes::byteLength value)) then (verdict (Kernel.Wire::fieldAt value 1 4) (Kernel.Wire::fieldAt value 5 4)) else (prim utf8_encode "invalid request" : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
