@@ -25,7 +25,7 @@ definition{
   name: answer,
   parameters: [value : Bytes],
   result: Bytes,
-  body: (if ((accepts (Foundation.Bytes::byteLength value)) && (asks value)) then (prim utf8_encode "machine blake3:8a651295d4db75cf204157371262906f38937798c8f3b5ba5980fcfc2a5a00b6" : Bytes) else (prim utf8_encode "invalid request" : Bytes)),
+  body: (if ((accepts (Foundation.Bytes::byteLength value)) && (asks value)) then (prim utf8_encode "machine blake3:d6a7d2bac3c0235d92a8eb4a300b7b188e71e96ccd6bdfd463cc77aa36b576b5" : Bytes) else (prim utf8_encode "invalid request" : Bytes)),
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}
