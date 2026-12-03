@@ -40,7 +40,7 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
+| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory or the 17-byte machine question | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Profile.accepts_exactly`, `Proofs.Profile.zero_invalid`, `Proofs.Machine.accepts_exactly`, refuses with `invalid request` |
 
 ## machine
 
@@ -66,6 +66,15 @@ The three honesty levels (R2):
 | `KK-03` | `build` | The kernel answers invalid id to a catalog with an id that does not start with a-z, 0-9 or a dash, or that has a byte other than these or a zero, or a nonzero byte after a zero | `Proofs.Catalog.id_applies_every_rule`, `Proofs.Catalog.char_range`, `Proofs.Catalog.pad_range`, `Proofs.Catalog.gap_closes`, `Proofs.Catalog.refusal_precedence`, refuses with `invalid id` |
 | `KK-04` | `build` | The kernel answers invalid label to a catalog with an all-zero digest once its length and ids are valid | `Proofs.Catalog.label_nonzero`, `Proofs.Catalog.refusal_precedence`, refuses with `invalid label` |
 | `KK-05` | `build` | The kernel answers duplicate id to a catalog in which two entries share an id once its length, ids and labels are valid | `Proofs.Catalog.same_id_symmetric`, `Proofs.Catalog.same_id_reflexive`, `Proofs.Catalog.refusal_precedence`, refuses with `duplicate id` |
+
+## profile
+
+| ID | Level | Statement | Evidence |
+| --- | --- | --- | --- |
+| `KF-01` | `build` | The guest RAM the kernel answers to a profile question is a multiple of 256 MiB, at most half the device memory, at most 3072 MiB and at least 512 MiB | `Proofs.Profile.ram_aligned`, `Proofs.Profile.ram_capped`, `Proofs.Profile.ram_floor`, `Proofs.Profile.ram_within_half` |
+| `KF-02` | `build` | The memory map an answered guest RAM gives, that RAM as low RAM and no high RAM, is one the kernel accepts as valid | `Proofs.Profile.map_valid` |
+| `KF-03` | `build` | The kernel answers 1 to 8 workers, and fewer workers than cores whenever there are at least 2 cores | `Proofs.Profile.workers_below_cores`, `Proofs.Profile.workers_bounds` |
+| `KF-04` | `build` | Once cores and memory are nonzero, the kernel answers not enough memory to a profile question exactly when half the device memory is below 512 MiB | `Proofs.Profile.refusal_exactly`, refuses with `not enough memory` |
 
 ## Cited authorities
 
