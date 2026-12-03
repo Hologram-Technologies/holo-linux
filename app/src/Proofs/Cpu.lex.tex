@@ -1,0 +1,77 @@
+\begin{lexlean}{Proofs.Cpu}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Cpu}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+theorem{
+  name: advertised_within_implemented,
+  parameters: [],
+  statement: (((Kernel.Cpu::bitsWithin (Kernel.Cpu::leaf1EcxAdvertised) (Kernel.Cpu::leaf1EcxImplemented)) && ((Kernel.Cpu::bitsWithin (Kernel.Cpu::leaf1EdxAdvertised) (Kernel.Cpu::leaf1EdxImplemented)) && ((Kernel.Cpu::bitsWithin (Kernel.Cpu::leaf7EbxAdvertised) (Kernel.Cpu::leaf7EbxImplemented)) && ((Kernel.Cpu::bitsWithin (Kernel.Cpu::leaf7EdxAdvertised) (Kernel.Cpu::leaf7EdxImplemented)) && ((Kernel.Cpu::bitsWithin (Kernel.Cpu::extendedEcxAdvertised) (Kernel.Cpu::extendedEcxImplemented)) && (Kernel.Cpu::bitsWithin (Kernel.Cpu::extendedEdxAdvertised) (Kernel.Cpu::extendedEdxImplemented))))))) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: v2_baseline_absent,
+  parameters: [],
+  statement: (((Kernel.Cpu::hasFeature (Kernel.Cpu::leaf1EcxImplemented) (Kernel.Cpu::sse3)) || ((Kernel.Cpu::hasFeature (Kernel.Cpu::leaf1EcxImplemented) (Kernel.Cpu::ssse3)) || ((Kernel.Cpu::hasFeature (Kernel.Cpu::leaf1EcxImplemented) (Kernel.Cpu::sse41)) || (Kernel.Cpu::hasFeature (Kernel.Cpu::leaf1EcxImplemented) (Kernel.Cpu::sse42))))) = false),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSubleaf,
+  parameters: [subleaf : Nat],
+  result: Bool,
+  body: ((not (subleaf =? 0)) && (not ((((Kernel.Cpu::eaxOf 7 subleaf) =? 0) && ((Kernel.Cpu::ebxOf 7 subleaf) =? 0)) && (((Kernel.Cpu::ecxOf 7 subleaf) =? 0) && ((Kernel.Cpu::edxOf 7 subleaf) =? 0)))))
+}
+
+theorem{
+  name: leaf7_subleaf_zeroes,
+  parameters: [subleaf : Nat],
+  statement: ((breaksSubleaf subleaf) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Cpu::brandLeaf, Kernel.Cpu::eaxOf, Kernel.Cpu::ebxOf, Kernel.Cpu::ecxOf, Kernel.Cpu::edxOf, breaksSubleaf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksUnknownLeaf,
+  parameters: [leaf : Nat, subleaf : Nat],
+  result: Bool,
+  body: ((not ((leaf =? 0) || ((leaf =? 1) || ((leaf =? 7) || ((leaf =? 2147483648) || ((leaf =? 2147483649) || ((Kernel.Cpu::brandLeaf leaf) || (leaf =? 2147483656)))))))) && (not ((((Kernel.Cpu::eaxOf leaf subleaf) =? 0) && ((Kernel.Cpu::ebxOf leaf subleaf) =? 0)) && (((Kernel.Cpu::ecxOf leaf subleaf) =? 0) && ((Kernel.Cpu::edxOf leaf subleaf) =? 0)))))
+}
+
+theorem{
+  name: unknown_leaf_zeroes,
+  parameters: [leaf : Nat, subleaf : Nat],
+  statement: ((breaksUnknownLeaf leaf subleaf) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Cpu::brandLeaf, Kernel.Cpu::eaxOf, Kernel.Cpu::ebxOf, Kernel.Cpu::ecxOf, Kernel.Cpu::edxOf, breaksUnknownLeaf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksFeatureRegisters,
+  parameters: [subleaf : Nat],
+  result: Bool,
+  body: (not ((((Kernel.Cpu::ecxOf 1 subleaf) =? (Kernel.Cpu::leaf1EcxAdvertised)) && ((Kernel.Cpu::edxOf 1 subleaf) =? (Kernel.Cpu::leaf1EdxAdvertised))) && ((((Kernel.Cpu::ebxOf 7 0) =? (Kernel.Cpu::leaf7EbxAdvertised)) && ((Kernel.Cpu::edxOf 7 0) =? (Kernel.Cpu::leaf7EdxAdvertised))) && (((Kernel.Cpu::ecxOf 2147483649 subleaf) =? (Kernel.Cpu::extendedEcxAdvertised)) && ((Kernel.Cpu::edxOf 2147483649 subleaf) =? (Kernel.Cpu::extendedEdxAdvertised))))))
+}
+
+theorem{
+  name: feature_registers_advertised,
+  parameters: [subleaf : Nat],
+  statement: ((breaksFeatureRegisters subleaf) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Cpu::brandLeaf, Kernel.Cpu::ebxOf, Kernel.Cpu::ecxOf, Kernel.Cpu::edxOf, breaksFeatureRegisters]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: (((Kernel.Cpu::accepts length) = true) <-> (length = 9)),
+  proof: linear_arithmetic{definitions: [Kernel.Cpu::accepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
