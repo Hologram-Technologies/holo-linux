@@ -1,0 +1,145 @@
+\begin{lexlean}{Proofs.Profile}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Profile}
+\importmodule{Kernel.Ram}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: breaksRamHalf,
+  parameters: [memory : Nat],
+  result: Bool,
+  body: (not ((prim multiply 2 (Kernel.Profile::ramOf memory) : Nat) <=? memory))
+}
+
+theorem{
+  name: ram_within_half,
+  parameters: [memory : Nat],
+  statement: ((breaksRamHalf memory) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::ramOf, Kernel.Profile::ramUnits, breaksRamHalf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRamCap,
+  parameters: [memory : Nat],
+  result: Bool,
+  body: (not ((Kernel.Profile::ramOf memory) <=? 3072))
+}
+
+theorem{
+  name: ram_capped,
+  parameters: [memory : Nat],
+  statement: ((breaksRamCap memory) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::ramOf, Kernel.Profile::ramUnits, breaksRamCap]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRamAligned,
+  parameters: [memory : Nat],
+  result: Bool,
+  body: (1 <=? (prim remainder (Kernel.Profile::ramOf memory) 256 0 : Nat))
+}
+
+theorem{
+  name: ram_aligned,
+  parameters: [memory : Nat],
+  statement: ((breaksRamAligned memory) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::ramOf, breaksRamAligned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRamFloor,
+  parameters: [cores : Nat, memory : Nat],
+  result: Bool,
+  body: (((Kernel.Profile::refusalOf cores memory) =? 0) && ((Kernel.Profile::ramOf memory) <? 512))
+}
+
+theorem{
+  name: ram_floor,
+  parameters: [cores : Nat, memory : Nat],
+  statement: ((breaksRamFloor cores memory) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::ramOf, Kernel.Profile::ramUnits, Kernel.Profile::refusalOf, breaksRamFloor]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksMapValid,
+  parameters: [cores : Nat, memory : Nat],
+  result: Bool,
+  body: (((Kernel.Profile::refusalOf cores memory) =? 0) && (not (Kernel.Ram::mapValid (prim multiply 1048576 (Kernel.Profile::ramOf memory) : Nat) 0)))
+}
+
+theorem{
+  name: map_valid,
+  parameters: [cores : Nat, memory : Nat],
+  statement: ((breaksMapValid cores memory) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::ramOf, Kernel.Profile::ramUnits, Kernel.Profile::refusalOf, Kernel.Ram::mapValid, breaksMapValid]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWorkersBounds,
+  parameters: [cores : Nat],
+  result: Bool,
+  body: (not ((1 <=? (Kernel.Profile::workersOf cores)) && ((Kernel.Profile::workersOf cores) <=? 8)))
+}
+
+theorem{
+  name: workers_bounds,
+  parameters: [cores : Nat],
+  statement: ((breaksWorkersBounds cores) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::workersOf, breaksWorkersBounds]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWorkersBelowCores,
+  parameters: [cores : Nat],
+  result: Bool,
+  body: ((2 <=? cores) && (not ((Kernel.Profile::workersOf cores) <? cores)))
+}
+
+theorem{
+  name: workers_below_cores,
+  parameters: [cores : Nat],
+  statement: ((breaksWorkersBelowCores cores) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::workersOf, breaksWorkersBelowCores]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: refusal_exactly,
+  parameters: [cores : Nat, memory : Nat],
+  statement: (((Kernel.Profile::refusalOf (cores + 1) (memory + 1)) = 2) <-> ((prim quotient (memory + 1) 2 0 : Nat) <= 511)),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::ramOf, Kernel.Profile::ramUnits, Kernel.Profile::refusalOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksZeroInvalid,
+  parameters: [cores : Nat, memory : Nat],
+  result: Bool,
+  body: (((cores =? 0) || (memory =? 0)) && (not ((Kernel.Profile::refusalOf cores memory) =? 1)))
+}
+
+theorem{
+  name: zero_invalid,
+  parameters: [cores : Nat, memory : Nat],
+  statement: ((breaksZeroInvalid cores memory) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::refusalOf, breaksZeroInvalid]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: (((Kernel.Profile::accepts length) = true) <-> (length = 5)),
+  proof: linear_arithmetic{definitions: [Kernel.Profile::accepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
