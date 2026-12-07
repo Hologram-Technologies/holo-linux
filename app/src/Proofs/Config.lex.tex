@@ -44,7 +44,25 @@ theorem{
 theorem{
   name: lockstep_is_sequential,
   parameters: [],
-  statement: ((((Kernel.Config::valueAt 1 17) =? 0) && (((Kernel.Config::valueAt 1 18) =? 2) && (((Kernel.Config::valueAt 1 19) =? 0) && (((Kernel.Config::valueAt 1 20) =? 0) && ((Kernel.Config::valueAt 1 21) =? 0))))) = true),
+  statement: ((((Kernel.Config::valueAt 1 18) =? 2) && ((((Kernel.Config::valueAt 1 19) =? 0) && ((Kernel.Config::valueAt 1 20) =? 0)) && ((Kernel.Config::valueAt 1 21) =? 0))) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nodeOptionsAreOn,
+  parameters: [fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((1 <=? (Kernel.Config::valueAt 1 ((Kernel.Config::nodeFirst) + rest))) && (((Kernel.Config::valueAt 1 ((Kernel.Config::nodeFirst) + rest)) <=? 2) && (nodeOptionsAreOn rest)))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: a_node_has_what_it_checks,
+  parameters: [],
+  statement: (((nodeOptionsAreOn (Kernel.Config::nodeCount)) && (((1 <=? (Kernel.Config::valueAt 1 36)) && ((1 <=? (Kernel.Config::valueAt 1 37)) && ((1 <=? (Kernel.Config::valueAt 1 38)) && ((1 <=? (Kernel.Config::valueAt 1 39)) && ((1 <=? (Kernel.Config::valueAt 1 43)) && (1 <=? (Kernel.Config::valueAt 1 4))))))) && ((Kernel.Config::valueAt 1 17) =? 2))) = true),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
@@ -102,7 +120,7 @@ definition{
   name: breaksAcceptsExactly,
   parameters: [length : Nat, number : Nat, arch : Nat],
   result: Bool,
-  body: ((length =? 2) && (((Kernel.Config::accepts length number arch) && (not ((1 <=? number) && (number <=? 57)))) || ((not (Kernel.Config::accepts length number arch)) && ((1 <=? number) && (number <=? 57)))))
+  body: ((length =? 2) && (((Kernel.Config::accepts length number arch) && (not ((1 <=? number) && (number <=? 124)))) || ((not (Kernel.Config::accepts length number arch)) && ((1 <=? number) && (number <=? 124)))))
 }
 
 theorem{
@@ -117,7 +135,7 @@ definition{
   name: breaksAcceptsExactlyOnX8664,
   parameters: [length : Nat, number : Nat, arch : Nat],
   result: Bool,
-  body: (((length =? 3) && (arch =? 1)) && (((Kernel.Config::accepts length number arch) && (not ((1 <=? number) && (number <=? 57)))) || ((not (Kernel.Config::accepts length number arch)) && ((1 <=? number) && (number <=? 57)))))
+  body: (((length =? 3) && (arch =? 1)) && (((Kernel.Config::accepts length number arch) && (not ((1 <=? number) && (number <=? 124)))) || ((not (Kernel.Config::accepts length number arch)) && ((1 <=? number) && (number <=? 124)))))
 }
 
 theorem{

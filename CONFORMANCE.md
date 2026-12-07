@@ -97,14 +97,15 @@ The three honesty levels (R2):
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
 | `KG-01` | `build` | Each of the 17 units the machine loads is built as a module | `Proofs.Config.every_unit_is_a_module` |
-| `KG-02` | `build` | The lockstep kernel has one processor, never preempts kernel code, prints no times and is placed at a fixed address | `Proofs.Config.lockstep_is_sequential` |
+| `KG-02` | `build` | The lockstep kernel never preempts kernel code, prints no times and is placed at a fixed address | `Proofs.Config.lockstep_is_sequential` |
 | `KG-03` | `build` | Units can be loaded, unloaded and patched while the kernel runs | `Proofs.Config.units_can_be_swapped` |
 | `KG-04` | `build` | Every option the configuration holds is stated as y, m or n, and nothing is stated past the last | `Proofs.Config.every_option_is_stated` |
-| `KG-05` | `build` | On arm64, each of the 17 units the machine loads is built as a module | `Proofs.Config.every_unit_is_a_module_on_arm64` |
-| `KG-06` | `build` | On arm64, every option the configuration holds is stated as y, m or n, and nothing is stated past the last | `Proofs.Config.every_option_is_stated_on_arm64` |
-| `KG-07` | `build` | The arm64 kernel has built in what a virtual arm64 machine needs: a PL011 console, GICv2 and GICv3, PSCI, the architected timer, a generic PCI host and virtio over PCI | `Proofs.Config.arm64_machine_is_built_in` |
-| `KG-08` | `build` | On arm64, units can be loaded and unloaded while the kernel runs, and are not live-patched, which arm64 does not offer at v6.12 | `Proofs.Config.arm64_units_can_be_reloaded` |
-| `KG-09` | `build` | The arm64 kernel is not the lockstep kernel: arm64 at v6.12 always has many processors, so it never preempts kernel code and is placed at a fixed address but is not sequential | `Proofs.Config.arm64_is_not_the_lockstep_kernel` |
+| `KG-05` | `build` | Every option a Kubernetes node's check names, and the cpusets' many-processor kernel, is built in or a module | `Proofs.Config.a_node_has_what_it_checks` |
+| `KG-06` | `build` | On arm64, each of the 17 units the machine loads is built as a module | `Proofs.Config.every_unit_is_a_module_on_arm64` |
+| `KG-07` | `build` | On arm64, every option the configuration holds is stated as y, m or n, and nothing is stated past the last | `Proofs.Config.every_option_is_stated_on_arm64` |
+| `KG-08` | `build` | The arm64 kernel has built in what a virtual arm64 machine needs: a PL011 console, GICv2 and GICv3, PSCI, the architected timer, a generic PCI host and virtio over PCI | `Proofs.Config.arm64_machine_is_built_in` |
+| `KG-09` | `build` | On arm64, units can be loaded and unloaded while the kernel runs, and are not live-patched, which arm64 does not offer at v6.12 | `Proofs.Config.arm64_units_can_be_reloaded` |
+| `KG-10` | `build` | The arm64 kernel is not the lockstep kernel: arm64 at v6.12 always has many processors, so it never preempts kernel code and is placed at a fixed address but is not sequential | `Proofs.Config.arm64_is_not_the_lockstep_kernel` |
 
 ## lockstep
 
