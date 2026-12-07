@@ -256,7 +256,7 @@ theorems = ["Proofs.Config.every_unit_is_a_module"]
 id = "KG-02"
 level = "build"
 suite = "config"
-statement = "The lockstep kernel has one processor, never preempts kernel code, prints no times and is placed at a fixed address"
+statement = "The lockstep kernel never preempts kernel code, prints no times and is placed at a fixed address"
 theorems = ["Proofs.Config.lockstep_is_sequential"]
 
 [[id]]
@@ -272,6 +272,13 @@ level = "build"
 suite = "config"
 statement = "Every option the configuration holds is stated as y, m or n, and nothing is stated past the last"
 theorems = ["Proofs.Config.every_option_is_stated"]
+
+[[id]]
+id = "KG-05"
+level = "build"
+suite = "config"
+statement = "Every option a Kubernetes node's check names, and the cpusets' many-processor kernel, is built in or a module"
+theorems = ["Proofs.Config.a_node_has_what_it_checks"]
 
 [[id]]
 id = "KL-01"

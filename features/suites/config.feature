@@ -9,7 +9,7 @@ Feature: config
     Then the statement holds for every unit
 
   @KG-02 @build
-  Scenario: The lockstep kernel has one processor, never preempts kernel code, prints no times and is placed at a fixed address
+  Scenario: The lockstep kernel never preempts kernel code, prints no times and is placed at a fixed address
     Given the kernel model in app/src
     When prism-code check has the Lean kernel prove Proofs.Config.lockstep_is_sequential
     Then the statement holds of the configuration
@@ -25,3 +25,9 @@ Feature: config
     Given the kernel model in app/src
     When prism-code check has the Lean kernel prove Proofs.Config.every_option_is_stated
     Then the statement holds for every option
+
+  @KG-05 @build
+  Scenario: Every option a Kubernetes node's check names, and the cpusets' many-processor kernel, is built in or a module
+    Given the kernel model in app/src
+    When prism-code check has the Lean kernel prove Proofs.Config.a_node_has_what_it_checks
+    Then the statement holds for every option the check names

@@ -44,7 +44,25 @@ theorem{
 theorem{
   name: lockstep_is_sequential,
   parameters: [],
-  statement: (((((Kernel.Config::valueAt 17) =? 0) && ((Kernel.Config::valueAt 18) =? 2)) && ((((Kernel.Config::valueAt 19) =? 0) && ((Kernel.Config::valueAt 20) =? 0)) && ((Kernel.Config::valueAt 21) =? 0))) = true),
+  statement: ((((Kernel.Config::valueAt 18) =? 2) && ((((Kernel.Config::valueAt 19) =? 0) && ((Kernel.Config::valueAt 20) =? 0)) && ((Kernel.Config::valueAt 21) =? 0))) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nodeOptionsAreOn,
+  parameters: [fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((1 <=? (Kernel.Config::valueAt ((Kernel.Config::nodeFirst) + rest))) && (((Kernel.Config::valueAt ((Kernel.Config::nodeFirst) + rest)) <=? 2) && (nodeOptionsAreOn rest)))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: a_node_has_what_it_checks,
+  parameters: [],
+  statement: (((nodeOptionsAreOn (Kernel.Config::nodeCount)) && (((1 <=? (Kernel.Config::valueAt 36)) && ((1 <=? (Kernel.Config::valueAt 37)) && ((1 <=? (Kernel.Config::valueAt 38)) && ((1 <=? (Kernel.Config::valueAt 39)) && ((1 <=? (Kernel.Config::valueAt 43)) && (1 <=? (Kernel.Config::valueAt 4))))))) && ((Kernel.Config::valueAt 17) =? 2))) = true),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
@@ -60,7 +78,7 @@ theorem{
 theorem{
   name: accepts_exactly,
   parameters: [length : Nat, number : Nat],
-  statement: (((Kernel.Config::accepts length number) = true) <-> ((length = 2) /\ ((1 <= number) /\ (number <= 58)))),
+  statement: (((Kernel.Config::accepts length number) = true) <-> ((length = 2) /\ ((1 <= number) /\ (number <= 124)))),
   proof: linear_arithmetic{definitions: [Kernel.Config::accepts, Kernel.Config::optionCount]},
   axioms: [Quot.sound, propext]
 }
