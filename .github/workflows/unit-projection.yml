@@ -283,9 +283,135 @@ jobs:
           name: processor-${{ matrix.unit }}-${{ matrix.processor }}
           path: out/
 
+  # The same model and the same projected text, compiled for a third target: WebAssembly
+  # (wasm32-unknown-unknown), linked into a module that imports nothing, and run in Node on the
+  # same vectors and the same 16,777,216 step answers as the two processors above.
+  wasm32:
+    name: ${{ matrix.unit }} on wasm32
+    needs: project
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [crc16]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: projected-${{ matrix.unit }}
+          path: artifact
+      - uses: actions/download-artifact@v4
+        with:
+          name: projected-${{ matrix.unit }}-on-arm64
+          path: artifact-arm64
+      - name: Rust, by version, and a disassembler
+        run: |
+          set -eu
+          curl -sSfL https://sh.rustup.rs -o rustup-init.sh
+          sh rustup-init.sh -y --profile minimal --default-toolchain "$RUST_VERSION" --target wasm32-unknown-unknown
+          "$HOME/.cargo/bin/rustc" --version --verbose
+          sudo apt-get install -y -q b3sum wabt
+          node --version
+      - name: The model and its projected text, by name
+        run: |
+          set -eu
+          mkdir -p out work
+          cp artifact/projected/crc16_model.rs units/${{ matrix.unit }}/arch/bare.rs units/${{ matrix.unit }}/arch/replay.mjs work/
+          # The same lines, made the same way, as on the two processors: compared in the job below.
+          {
+            echo "model $(b3sum < units/${{ matrix.unit }}/src/Crc16.lex.tex | cut -d' ' -f1)"
+            echo "lock $(b3sum < units/${{ matrix.unit }}/lexlean.lock | cut -d' ' -f1)"
+            echo "projected-text $(b3sum < work/crc16_model.rs | cut -d' ' -f1)"
+            echo "result $(b3sum < artifact/projected/result.json | cut -d' ' -f1)"
+            echo "projected-text-made-on-arm64 $(b3sum < artifact-arm64/projected/crc16_model.rs | cut -d' ' -f1)"
+            echo "result-made-on-arm64 $(b3sum < artifact-arm64/projected/result.json | cut -d' ' -f1)"
+          } | tee out/names.txt
+      - name: The crate, compiled and linked for wasm32
+        working-directory: work
+        run: |
+          set -eu
+          flags="--edition 2021 --crate-name crc16_model --target wasm32-unknown-unknown -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0"
+          "$HOME/.cargo/bin/rustc" $flags --crate-type lib --emit obj bare.rs -o crc16_model-wasm32-unknown-unknown.o
+          "$HOME/.cargo/bin/rustc" $flags --crate-type cdylib -C strip=symbols bare.rs -o crc16_model.wasm
+          ls -l crc16_model-wasm32-unknown-unknown.o crc16_model.wasm
+          wasm2wat crc16_model.wasm | tee ../out/module.wat
+          # The module asks for nothing and gives its memory and the step.
+          test "$(grep -c '(import ' ../out/module.wat || true)" = 0
+          grep -q '(export "crc16_model_step" (func' ../out/module.wat
+          {
+            echo "object-wasm32-unknown-unknown $(b3sum < crc16_model-wasm32-unknown-unknown.o | cut -d' ' -f1)"
+            echo "module-wasm32-unknown-unknown $(b3sum < crc16_model.wasm | cut -d' ' -f1)"
+          } | tee ../out/objects.txt
+      - name: What the crate's WORK counter lowers to on wasm32
+        working-directory: work
+        run: |
+          set -eu
+          # The projected text declares `static WORK: AtomicU64` with `tick` (fetch_add, Relaxed)
+          # and `work` (load, Relaxed). Count the calls of tick in the text: its definition is one.
+          echo "tick( appears $(grep -c 'tick(' crc16_model.rs) time(s) in the projected text"
+          # The step's module above: does it hold the counter at all?
+          if grep -q 'atomic' ../out/module.wat; then echo "the step's module uses atomic instructions"; exit 1; fi
+          # A probe that exports tick and work, to see what they become when they are used.
+          cat > probe.rs <<'RS'
+          #![no_std]
+          #[allow(dead_code, unused_attributes, unused_imports, clippy::all)]
+          #[path = "crc16_model.rs"]
+          mod model;
+          #[no_mangle] pub extern "C" fn crc16_model_tick(units: u64) { model::tick(units) }
+          #[no_mangle] pub extern "C" fn crc16_model_work() -> u64 { model::work() }
+          #[panic_handler] fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
+          RS
+          "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type cdylib --target wasm32-unknown-unknown \
+            -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0 probe.rs -o probe.wasm
+          wasm2wat probe.wasm | tee ../out/work-counter.wat
+          if grep -q 'atomic' ../out/work-counter.wat; then echo "WORK lowers to atomic instructions"; else echo "WORK lowers to plain i64 loads and stores in linear memory: no atomic instruction, since wasm32-unknown-unknown is built without the atomics feature"; fi | tee -a ../out/work-counter.wat
+      - name: The unit's vectors, from the app's model
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import re
+          text = open("app/src/Contract.lex.tex").read()
+          pairs = re.findall(r"request := 0x(07[0-9a-f]*), response := 0x([0-9a-f]+)", text)
+          lines = []
+          for request, response in pairs:
+              answer = bytes.fromhex(response).decode()
+              if not answer.startswith("crc16 "):
+                  continue
+              raw = bytes.fromhex(request)
+              lines.append("%04x %s %s" % (int.from_bytes(raw[1:3], "big"), raw[3:].hex() or "-", answer.split()[1]))
+          assert len(lines) >= 3, lines
+          open("work/vectors.txt", "w").write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
+      - name: Replay the vectors in the module, in Node
+        working-directory: work
+        run: |
+          set -eu
+          node replay.mjs crc16_model.wasm vectors.txt answers.bin | tee ../out/replay.txt
+          test "$(stat -c %s answers.bin)" = 33554432
+          echo "answers $(b3sum < answers.bin | cut -d' ' -f1)" | tee ../out/answers.txt
+      - name: The replay fails when the model's text is changed
+        working-directory: work
+        run: |
+          set -eu
+          mkdir defect && cp bare.rs replay.mjs vectors.txt defect/
+          test "$(grep -c 40961 crc16_model.rs)" -ge 1
+          sed 's/40961/40960/g' crc16_model.rs > defect/crc16_model.rs
+          ( cd defect && "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type cdylib --target wasm32-unknown-unknown \
+              -C opt-level=3 -C panic=abort bare.rs -o crc16_model.wasm )
+          if ( cd defect && node replay.mjs crc16_model.wasm vectors.txt answers.bin ) > defect.txt 2>&1; then
+            echo "the planted defect was not seen"; cat defect.txt; exit 1
+          fi
+          tail -3 defect.txt
+          echo "the planted defect was seen"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: processor-${{ matrix.unit }}-wasm32
+          path: out/
+
   same:
-    name: One model, one text, the same answers on both processors
-    needs: processor
+    name: One model, one text, the same answers on both processors and wasm32
+    needs: [processor, wasm32]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -319,6 +445,16 @@ jobs:
           for file in "$x/objects.txt" "$a/objects.txt"; do
             test "$(grep '^object-x86_64-unknown-none ' "$file" | cut -d' ' -f2)" != "$(grep '^object-aarch64-unknown-none ' "$file" | cut -d' ' -f2)"
           done
+          echo "== wasm32: the same names, the same vector lines and the same step answers"
+          w=runs/processor-crc16-wasm32
+          cmp "$x/names.txt" "$w/names.txt"
+          cmp "$x/replay.txt" "$w/replay.txt"
+          cat "$w/answers.txt"
+          cmp "$x/answers.txt" "$w/answers.txt"
+          echo "-- compiled for wasm32"; cat "$w/objects.txt"
+          wasm=$(grep '^object-wasm32-unknown-unknown ' "$w/objects.txt" | cut -d' ' -f2)
+          if grep -q " $wasm\$" "$x/objects.txt" "$a/objects.txt"; then echo "the wasm32 object equals a processor's"; exit 1; fi
+          tail -1 "$w/work-counter.wat"
           if cmp -s "$x/objects.txt" "$a/objects.txt"; then
             echo "each object has the same name whichever runner compiled it"
           else
