@@ -589,6 +589,16 @@ The owner's instruction, 2026-12-07: "apply any insights from this building proc
 - **A batch of twenty** (its judgement, unmeasured): one shared template project so the toolchain and lock are paid once per CI job, units as modules, each its own root; certificates for units in parallel jobs; the measured case cap from the start; a planted defect per unit; one table of per-unit stage times, so the slow shape shows by unit three and not unit twenty.
 
 
+**Measured on the first unit (2026-12-07; hologram-compute run 47898722745, 16 jobs green; full note `kernel-unit-playbook.md` in the shared notes folder).**
+
+- **crc16 from its model loads into unpatched v6.12, the machine boots, and the unit agrees with the model on all 3,956 calls of the workload.** The planted defect is caught. Claim word: lockstep-agreed, a test.
+- **Cost in instructions: 7.1 times upstream's C** (4,321,930 against 611,202 on the same calls). Cause known: the model steps one bit at a time; upstream reads a 256-entry table. Throughput in bytes a second and the 256 MB test are not measured. The next step for speed is a table-form model proved equal to the bitwise one (the induction attempt), not a faster compiler.
+- **What failed first, so the kit prevents it:** the kernel refused the unit because its release string carried the git state of the build tree (`LOCALVERSION_AUTO`); and the verdict had read a refused unit as "defect seen" and an empty call record as "every call agrees". Now: the release is fixed in `Kernel.Config` and on every `make` line; a unit that fails to load fails the verdict; a run with no recorded call fails; the defect leg must load.
+- **Stage times** (Actions wall time): model to options 2.4 min; kernel build 10 to 21 min a leg, 0.2 cached; projection to Rust 2.5 min; unit build 1.0; one lockstep run 8.6 to 12.2 min, of which 3 is rebuilding the same harness in each of six legs. A push that changes no option reaches a verdict in about 15 minutes, one that changes an option in about 40. Queue time was often longer than either.
+- **Still by hand, all a function of six facts** (unit name, upstream file, exported symbols and signatures, the model's root, one constant to flip, a workload): the C entry and glue, the table printer, the call replayer, the workflow's unit step, the exercise script, the registrations, and the unit's project. The unit kit generates these before the second unit, and builds the harness once.
+- **The configuration is generated from `Kernel.Config` at run time; nothing is committed.** The model file itself comes from a script not yet in a repository, and the one-byte option form is full at 127; the three-byte form (width, option, architecture) from the arm64 work replaces it for both architectures.
+- **Base after the move** (owner: "Yes, after crc16"): Alpine 3.25.0, whose kernel package is 7.3.7; `torvalds/linux` has only v7.3 (commit `c03c1a14`), so the oracle is v7.3 without the stable fixes. The 17 units stay modules, as Alpine's small configuration has them; ext4 cannot be built in while crc16 is swapped as a module, since ext4 selects it.
+
 ### Into the live implementation: the integration contract
 
 Proposed 2026-12-07 to the Hologram coordinator (shape accepted) and the Linux Desktop session (not yet answered). It changes no default.
