@@ -27,17 +27,30 @@ env:
   LEXLEAN_BINARIES: lexlean-0.4.6-binaries.tar.gz
   LEXLEAN_BINARIES_SHA256: 1d95d6c135ff3a992e036cb4fa9919bd556113c52f3c9e2fb1014fa6f1d18c16
   LEXLEAN_BIN_SHA256: f3792df5f7c302742c4ee5ebb4104d40316afca645eb66da5a14859b9360c862
+  # The same release's arm64 Linux binary, by its line in the release's checksums.txt.
+  LEXLEAN_BIN_ARM64_SHA256: f895649adb6ce8098245c6f4f7121edb73588b2a19d08b6b2189e55134bd708c
   # The Rust that compiles the projected crate, the same on every processor.
   RUST_VERSION: "1.97.1"
 
 jobs:
   project:
-    name: Project ${{ matrix.unit }}
-    runs-on: ubuntu-24.04
+    name: Project ${{ matrix.unit }}${{ matrix.suffix }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         unit: [crc16]
+        processor: [x86-64, arm64]
+        include:
+          # The x86-64 projection keeps the artifact name hologram-compute and the jobs below read.
+          - processor: x86-64
+            runner: ubuntu-24.04
+            binary: x86_64-unknown-linux-gnu
+            suffix: ""
+          - processor: arm64
+            runner: ubuntu-24.04-arm
+            binary: aarch64-unknown-linux-gnu
+            suffix: " on arm64"
     steps:
       - uses: actions/checkout@v6
       - name: The released LexLean, by name
@@ -49,8 +62,9 @@ jobs:
           gh release download "$LEXLEAN_TAG" -R "$LEXLEAN_REPOSITORY" -p "$LEXLEAN_BINARIES"
           echo "$LEXLEAN_BINARIES_SHA256  $LEXLEAN_BINARIES" | sha256sum -c -
           tar -xzf "$LEXLEAN_BINARIES"
-          bin=$(find . -path '*x86_64-unknown-linux-gnu/lexlean' -type f | head -1)
-          echo "$LEXLEAN_BIN_SHA256  $bin" | sha256sum -c -
+          bin=$(find . -path '*${{ matrix.binary }}/lexlean' -type f | head -1)
+          if [ "${{ matrix.processor }}" = arm64 ]; then sum=$LEXLEAN_BIN_ARM64_SHA256; else sum=$LEXLEAN_BIN_SHA256; fi
+          echo "$sum  $bin" | sha256sum -c -
           chmod +x "$bin"
           mkdir -p "$HOME/.local/bin" && cp "$bin" "$HOME/.local/bin/lexlean"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -112,7 +126,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: projected-${{ matrix.unit }}
+          name: projected-${{ matrix.unit }}${{ matrix.processor == 'arm64' && '-on-arm64' || '' }}
           path: |
             projected/
             units/${{ matrix.unit }}/lexlean.lock
@@ -142,6 +156,10 @@ jobs:
         with:
           name: projected-${{ matrix.unit }}
           path: artifact
+      - uses: actions/download-artifact@v4
+        with:
+          name: projected-${{ matrix.unit }}-on-arm64
+          path: artifact-arm64
       - name: Rust, by version
         run: |
           set -eu
@@ -164,6 +182,9 @@ jobs:
             echo "lock $(b3sum < units/${{ matrix.unit }}/lexlean.lock | cut -d' ' -f1)"
             echo "projected-text $(b3sum < work/crc16_model.rs | cut -d' ' -f1)"
             echo "result $(b3sum < artifact/projected/result.json | cut -d' ' -f1)"
+            # LexLean run on an arm64 processor, from the same model: its text and its result.
+            echo "projected-text-made-on-arm64 $(b3sum < artifact-arm64/projected/crc16_model.rs | cut -d' ' -f1)"
+            echo "result-made-on-arm64 $(b3sum < artifact-arm64/projected/result.json | cut -d' ' -f1)"
           } | tee out/names.txt
           # What LexLean's own record says of this projection; read, not asserted.
           python3 - <<'PY' | tee out/certification.txt
@@ -178,12 +199,15 @@ jobs:
               elif isinstance(node, list):
                   for value in node:
                       walk(value)
-          doc = json.load(open("artifact/projected/result.json"))
-          print("spec", doc.get("spec"))
-          walk(doc)
-          assert found, "the result states no certification"
-          for entry in found:
-              print("certification", entry)
+          for made, path in (("x86-64", "artifact/projected/result.json"), ("arm64", "artifact-arm64/projected/result.json")):
+              found.clear()
+              doc = json.load(open(path))
+              print("spec", doc.get("spec"))
+              walk(doc)
+              assert found, "the result states no certification"
+              for entry in found:
+                  assert json.loads(entry).get("status") == "kernel-checked", entry
+                  print("certification of the projection made on", made, entry)
           PY
       - name: The crate, compiled for both processors with nothing under it
         working-directory: work
@@ -274,6 +298,13 @@ jobs:
           echo "== the model, its lock, the projected text and LexLean's result: one name each, on both runners"
           cat "$a/names.txt"
           cmp "$x/names.txt" "$a/names.txt"
+          # The text LexLean projects does not depend on the processor LexLean ran on.
+          test "$(grep '^projected-text ' "$a/names.txt" | cut -d' ' -f2)" = "$(grep '^projected-text-made-on-arm64 ' "$a/names.txt" | cut -d' ' -f2)"
+          if [ "$(grep '^result ' "$a/names.txt" | cut -d' ' -f2)" = "$(grep '^result-made-on-arm64 ' "$a/names.txt" | cut -d' ' -f2)" ]; then
+            echo "LexLean's result record is the same bytes whichever processor ran it"
+          else
+            echo "::notice::LexLean's result record differs by the processor that ran it; its certification is compared below"
+          fi
           cmp "$x/certification.txt" "$a/certification.txt"
           cat "$a/certification.txt"
           echo "== the vectors: the same lines on both processors"
