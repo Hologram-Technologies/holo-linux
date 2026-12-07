@@ -60,7 +60,7 @@ theorem{
 theorem{
   name: accepts_exactly,
   parameters: [length : Nat, number : Nat],
-  statement: (((Kernel.Config::accepts length number) = true) <-> ((length = 2) /\ ((1 <= number) /\ (number <= 57)))),
+  statement: (((Kernel.Config::accepts length number) = true) <-> ((length = 2) /\ ((1 <= number) /\ (number <= 58)))),
   proof: linear_arithmetic{definitions: [Kernel.Config::accepts, Kernel.Config::optionCount]},
   axioms: [Quot.sound, propext]
 }
