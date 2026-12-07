@@ -612,6 +612,14 @@ Held until the owner answers (the coordinator has put these to him): which kerne
 - **Snapshots hold the kernel in memory.** "Resume from the snapshot taken before the unit loads" works only for units loaded after the agent is ready; units in the initrd need a fresh boot or a module reload.
 - `look`, `input`, `forward`, `screen` are real calls in `hologram-hv`'s model (hologram-compute PR 200); this track uses none of those names.
 
+**The tab side, per the session that owns `shell/machine/` (details with file and line references: `tab-machine-answers-for-kernel-track.md` in the shared notes folder).**
+
+- **The machine record has no kernel field.** `holospace/machine/2` holds arch, compiled, emulator, named, prompt, schema, snapshot. Kernel, initrd and disk are build inputs pinned by SHA-256 in `shell/machine/base.json` under `debian.root`; in the record they exist only as memory pages and disk blocks. A kernel κ or per-unit κs need new fields; whether today's readers tolerate added fields is untested.
+- **The seam is `base.json`, not the initrd step.** The initrd is made inside `shell/machine/debian/root.sh` from the disk's own tree, and no step takes a kernel or module from outside. One level up, `build-x64.mjs --debian` reads `vmlinuz`, `initrd.img` and `disk.img` and holds each to its `base.json` entry; `debianDesktop` is already a second entry, so a third can name this kernel and its initrd with the same `disk.img`. This corrects item 3 above for the tab.
+- **In the tab a machine on this kernel is its own snapshot and so its own record and catalog entry.** Two entries can share the disk's pinned input and differ in `from`, `source` and `license`; the existing catalog (`shell/machine/catalog.mjs`) carries `source` and `license` today.
+- **The disk's `/lib/modules` holds only Debian's kernel's modules.** This kernel needs virtio-mmio, virtio-blk and ext4 built in or in its own initrd. Together with the native constraint: build the boot and display drivers in for the first trial.
+- **The pinned emulator aborts at boot when memory plus disk pass about 2.6 GB** (measured 2026-12-07); Debian's 1 GiB and 1536 MiB disk sit at the edge. A larger kernel image or initrd counts against this.
+
 **The labels, per the LexLean session (item on the certified record read from SPEC.md at tag v0.4.6; the rest from its notes or stated unknown).**
 
 - **Certified** is read, never asserted: `lexlean production build` writes a `lexlean/production-result/3` document whose per-root, per-target `certification` has the closed status `kernel-checked`. For a bundle built elsewhere, `verify_artifact` reports `lexlean/production-replay/2` with status `bindings-verified`; disagreement is error LLV7102. Replay does not re-run Lean, so the page may say "certified" only for a build this project's CI ran itself, or else must say "the bundle's own record says kernel-checked".
