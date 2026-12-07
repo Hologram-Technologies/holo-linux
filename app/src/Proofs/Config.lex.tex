@@ -1,0 +1,68 @@
+\begin{lexlean}{Proofs.Config}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Config}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: unitsAreModules,
+  parameters: [fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (((Kernel.Config::valueAt rest) =? 1) && (unitsAreModules rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: every_unit_is_a_module,
+  parameters: [],
+  statement: ((unitsAreModules (Kernel.Config::unitCount)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: valuesAreStated,
+  parameters: [fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (((Kernel.Config::valueAt rest) <=? 2) && (valuesAreStated rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: every_option_is_stated,
+  parameters: [],
+  statement: (((valuesAreStated (Kernel.Config::optionCount)) && ((Kernel.Config::valueAt (Kernel.Config::optionCount)) =? 3)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: lockstep_is_sequential,
+  parameters: [],
+  statement: (((((Kernel.Config::valueAt 17) =? 0) && ((Kernel.Config::valueAt 18) =? 2)) && ((((Kernel.Config::valueAt 19) =? 0) && ((Kernel.Config::valueAt 20) =? 0)) && ((Kernel.Config::valueAt 21) =? 0))) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: units_can_be_swapped,
+  parameters: [],
+  statement: (((((Kernel.Config::valueAt 22) =? 2) && ((Kernel.Config::valueAt 23) =? 2)) && ((Kernel.Config::valueAt 24) =? 2)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat, number : Nat],
+  statement: (((Kernel.Config::accepts length number) = true) <-> ((length = 2) /\ ((1 <= number) /\ (number <= 52)))),
+  proof: linear_arithmetic{definitions: [Kernel.Config::accepts, Kernel.Config::optionCount]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

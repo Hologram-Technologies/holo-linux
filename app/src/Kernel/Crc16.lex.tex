@@ -1,0 +1,141 @@
+\begin{lexlean}{Kernel.Crc16}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Wire}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{name: polynomial, parameters: [], result: Nat, body: 32773}
+
+definition{name: reflectedPolynomial, parameters: [], result: Nat, body: 40961}
+
+definition{
+  name: reflectFrom,
+  parameters: [value : Nat, fuel : Nat, accumulated : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => accumulated
+    | Nat.succ rest => (reflectFrom (prim quotient value 2 0 : Nat) rest ((prim multiply accumulated 2 : Nat) + (prim remainder value 2 0 : Nat)))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: xorFrom,
+  parameters: [left : Nat, right : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => 0
+    | Nat.succ rest => ((prim remainder ((prim remainder left 2 0 : Nat) + (prim remainder right 2 0 : Nat)) 2 0 : Nat) + (prim multiply 2 (xorFrom (prim quotient left 2 0 : Nat) (prim quotient right 2 0 : Nat) rest) : Nat))),
+  recursive_argument: fuel
+}
+
+definition{name: xor16, parameters: [left : Nat, right : Nat], result: Nat, body: (xorFrom left right 16)}
+
+definition{
+  name: flipBit,
+  parameters: [value : Nat, weight : Nat],
+  result: Nat,
+  body: (if ((prim remainder (prim quotient value weight 0 : Nat) 2 0 : Nat) =? 1) then (prim subtract value weight : Nat) else (value + weight))
+}
+
+definition{
+  name: xorPolynomial,
+  parameters: [value : Nat],
+  result: Nat,
+  body: (flipBit (flipBit (flipBit value 1) 8192) 32768)
+}
+
+definition{
+  name: shiftStep,
+  parameters: [crc : Nat],
+  result: Nat,
+  body: (if ((prim remainder crc 2 0 : Nat) =? 1) then (xorPolynomial (prim quotient crc 2 0 : Nat)) else (prim quotient crc 2 0 : Nat))
+}
+
+definition{
+  name: shiftSteps,
+  parameters: [crc : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => crc
+    | Nat.succ rest => (shiftSteps (shiftStep crc) rest)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: mix,
+  parameters: [crc : Nat, byte : Nat],
+  result: Nat,
+  body: (xor16 (prim remainder crc 65536 0 : Nat) (prim remainder byte 256 0 : Nat))
+}
+
+definition{
+  name: bitwiseOf,
+  parameters: [mixed : Nat],
+  result: Nat,
+  body: (shiftSteps mixed 8)
+}
+
+definition{
+  name: byteStep,
+  parameters: [crc : Nat, byte : Nat],
+  result: Nat,
+  body: (bitwiseOf (mix crc byte))
+}
+
+definition{name: table, parameters: [], result: (List Nat), body: (cons 0 (cons 49345 (cons 49537 (cons 320 (cons 49921 (cons 960 (cons 640 (cons 49729 (cons 50689 (cons 1728 (cons 1920 (cons 51009 (cons 1280 (cons 50625 (cons 50305 (cons 1088 (cons 52225 (cons 3264 (cons 3456 (cons 52545 (cons 3840 (cons 53185 (cons 52865 (cons 3648 (cons 2560 (cons 51905 (cons 52097 (cons 2880 (cons 51457 (cons 2496 (cons 2176 (cons 51265 (cons 55297 (cons 6336 (cons 6528 (cons 55617 (cons 6912 (cons 56257 (cons 55937 (cons 6720 (cons 7680 (cons 57025 (cons 57217 (cons 8000 (cons 56577 (cons 7616 (cons 7296 (cons 56385 (cons 5120 (cons 54465 (cons 54657 (cons 5440 (cons 55041 (cons 6080 (cons 5760 (cons 54849 (cons 53761 (cons 4800 (cons 4992 (cons 54081 (cons 4352 (cons 53697 (cons 53377 (cons 4160 (cons 61441 (cons 12480 (cons 12672 (cons 61761 (cons 13056 (cons 62401 (cons 62081 (cons 12864 (cons 13824 (cons 63169 (cons 63361 (cons 14144 (cons 62721 (cons 13760 (cons 13440 (cons 62529 (cons 15360 (cons 64705 (cons 64897 (cons 15680 (cons 65281 (cons 16320 (cons 16000 (cons 65089 (cons 64001 (cons 15040 (cons 15232 (cons 64321 (cons 14592 (cons 63937 (cons 63617 (cons 14400 (cons 10240 (cons 59585 (cons 59777 (cons 10560 (cons 60161 (cons 11200 (cons 10880 (cons 59969 (cons 60929 (cons 11968 (cons 12160 (cons 61249 (cons 11520 (cons 60865 (cons 60545 (cons 11328 (cons 58369 (cons 9408 (cons 9600 (cons 58689 (cons 9984 (cons 59329 (cons 59009 (cons 9792 (cons 8704 (cons 58049 (cons 58241 (cons 9024 (cons 57601 (cons 8640 (cons 8320 (cons 57409 (cons 40961 (cons 24768 (cons 24960 (cons 41281 (cons 25344 (cons 41921 (cons 41601 (cons 25152 (cons 26112 (cons 42689 (cons 42881 (cons 26432 (cons 42241 (cons 26048 (cons 25728 (cons 42049 (cons 27648 (cons 44225 (cons 44417 (cons 27968 (cons 44801 (cons 28608 (cons 28288 (cons 44609 (cons 43521 (cons 27328 (cons 27520 (cons 43841 (cons 26880 (cons 43457 (cons 43137 (cons 26688 (cons 30720 (cons 47297 (cons 47489 (cons 31040 (cons 47873 (cons 31680 (cons 31360 (cons 47681 (cons 48641 (cons 32448 (cons 32640 (cons 48961 (cons 32000 (cons 48577 (cons 48257 (cons 31808 (cons 46081 (cons 29888 (cons 30080 (cons 46401 (cons 30464 (cons 47041 (cons 46721 (cons 30272 (cons 29184 (cons 45761 (cons 45953 (cons 29504 (cons 45313 (cons 29120 (cons 28800 (cons 45121 (cons 20480 (cons 37057 (cons 37249 (cons 20800 (cons 37633 (cons 21440 (cons 21120 (cons 37441 (cons 38401 (cons 22208 (cons 22400 (cons 38721 (cons 21760 (cons 38337 (cons 38017 (cons 21568 (cons 39937 (cons 23744 (cons 23936 (cons 40257 (cons 24320 (cons 40897 (cons 40577 (cons 24128 (cons 23040 (cons 39617 (cons 39809 (cons 23360 (cons 39169 (cons 22976 (cons 22656 (cons 38977 (cons 34817 (cons 18624 (cons 18816 (cons 35137 (cons 19200 (cons 35777 (cons 35457 (cons 19008 (cons 19968 (cons 36545 (cons 36737 (cons 20288 (cons 36097 (cons 19904 (cons 19584 (cons 35905 (cons 17408 (cons 33985 (cons 34177 (cons 17728 (cons 34561 (cons 18368 (cons 18048 (cons 34369 (cons 33281 (cons 17088 (cons 17280 (cons 33601 (cons 16640 (cons 33217 (cons 32897 (cons 16448 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+
+definition{
+  name: entryAt,
+  parameters: [entries : (List Nat), index : Nat],
+  result: Nat,
+  body: (match entries
+    | List.nil => 0
+    | List.cons head rest => (if (index =? 0) then head else (entryAt rest (prim subtract index 1 : Nat)))),
+  recursive_argument: entries
+}
+
+definition{
+  name: tableOf,
+  parameters: [mixed : Nat],
+  result: Nat,
+  body: (xor16 (prim quotient mixed 256 0 : Nat) (entryAt (table) (prim remainder mixed 256 0 : Nat)))
+}
+
+definition{
+  name: tableStep,
+  parameters: [crc : Nat, byte : Nat],
+  result: Nat,
+  body: (tableOf (mix crc byte))
+}
+
+definition{
+  name: crcFrom,
+  parameters: [value : Bytes, offset : Nat, remaining : Nat, crc : Nat],
+  result: Nat,
+  body: (match remaining
+    | Nat.zero => crc
+    | Nat.succ rest => (match (Foundation.Bytes::byteAt value offset)
+      | Option.none => crc
+      | Option.some byte => (crcFrom value (offset + 1) rest (byteStep crc (prim to_nat byte : Nat))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: remaining
+}
+
+definition{
+  name: accepts,
+  parameters: [length : Nat],
+  result: Bool,
+  body: (3 <=? length)
+}
+
+definition{
+  name: answer,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (accepts (Foundation.Bytes::byteLength value)) then (prim append (prim utf8_encode "crc16 " : Bytes) (Kernel.Wire::decimal (crcFrom value 3 (Foundation.Bytes::byteLength value) (Kernel.Wire::fieldAt value 1 2))) : Bytes) else (prim utf8_encode "invalid request" : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

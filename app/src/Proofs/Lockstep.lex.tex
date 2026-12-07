@@ -1,0 +1,46 @@
+\begin{lexlean}{Proofs.Lockstep}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Lockstep}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: breaksEqualMeansAll,
+  parameters: [console : Nat, blocks : Nat, disk : Nat, stop : Nat],
+  result: Bool,
+  body: (((Kernel.Lockstep::verdictOf console blocks disk stop) =? 0) && ((console =? 0) || ((blocks =? 0) || ((disk =? 0) || (stop =? 0)))))
+}
+
+theorem{
+  name: equal_means_all_four,
+  parameters: [console : Nat, blocks : Nat, disk : Nat, stop : Nat],
+  statement: ((breaksEqualMeansAll console blocks disk stop) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Lockstep::verdictOf, breaksEqualMeansAll]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksDifferenceNamed,
+  parameters: [console : Nat, blocks : Nat, disk : Nat, stop : Nat],
+  result: Bool,
+  body: (((1 <=? console) && ((1 <=? blocks) && ((1 <=? disk) && (1 <=? stop)))) && (not ((Kernel.Lockstep::verdictOf console blocks disk stop) =? 0)))
+}
+
+theorem{
+  name: all_four_means_equal,
+  parameters: [console : Nat, blocks : Nat, disk : Nat, stop : Nat],
+  statement: ((breaksDifferenceNamed console blocks disk stop) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Lockstep::verdictOf, breaksDifferenceNamed]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: (((Kernel.Lockstep::accepts length) = true) <-> (length = 389)),
+  proof: linear_arithmetic{definitions: [Kernel.Lockstep::accepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
