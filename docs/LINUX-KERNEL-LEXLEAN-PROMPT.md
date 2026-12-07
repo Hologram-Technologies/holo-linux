@@ -664,6 +664,53 @@ The end state is the owner's: no upstream C compiled into what runs, the kernel 
 - **Disk and compute.** A kernel build tree is several gigabytes and the working machine has under 1 GB free on C:. All builds and lockstep runs happen in CI or on a machine with space. Lean's checker has reached 13 GB on one LexLean model.
 - **Falsifiers, gathered:** lockstep cannot be made exact (Phase 1a); a replaced module cannot be loaded into Debian's kernel without changing Debian (Phase 1a); the planted defect in Phase 1 is not caught; lift yield under 20% (Phase 2); M1 declined (Phase 3); no stateful unit within budget (Phase 3). Each has its fallback in section 5.
 
+
+### 10.1 arm64: what is done, and what remains
+
+Phones and most edge devices are arm64. Each fact below is marked as measured (run in CI), read from code, or unknown. Status on 2026-12-07; the PRs named are unmerged.
+
+**Done.**
+- **Units: measured.** The crc16 unit's model is projected to Rust on an x86-64 runner and on a native arm64 runner, with LexLean 0.4.6's binary for each processor. Both projections give the same text, and LexLean's record says `kernel-checked` for both. The unit's vectors and all 16,777,216 single-byte step answers are identical on both processors. Only the compiled object differs. A planted defect is caught on both (holo-linux PR 14, workflow "Unit projection").
+- **Configuration: built.** `Kernel.Config` is one word with an architecture parameter. Its x86-64 answers are unchanged; arm64 has its own 65 options, stated in the same model and read by the build. On arm64 at v6.12 the kernel always has several processors and has no live patching, so the arm64 kernel is not the lockstep kernel; KG-09 states this (holo-linux PR 14).
+- **Kernel and boot: in CI.** torvalds/linux at the same commit, unpatched, is built for arm64 twice and compared. It boots Debian 13 arm64 under `qemu-system-aarch64` to multi-user, with upstream's crc16 and with the model's, and the unit's boundary test runs in both guests (hologram-compute PR 201). The claim it can earn is "vector-agreed on arm64", not lockstep.
+
+**(a) A deterministic arm64 oracle.** *Read from code.* This brief and the coordination notes said the emulator is x86-64 only. That is wrong. `crates/hologram-emulator/src/emulator/aarch64.rs` (5,892 lines) is an arm64 system emulator with:
+- EL0 and EL1, a 4 KiB-page MMU, GICv2 (not v3) and the generic timer;
+- PSCI over SMC, single processor;
+- a PL011 console and virtio-mmio blk, 9p and net (no vsock);
+- a generated device tree;
+- time taken from its instruction counter, with no host clock and no threads.
+
+It boots Linux 6.6 in tests `cc36` and `cc37`, which run only in the release workflow. What lockstep needs and it lacks:
+- an initrd;
+- the block-request trace (a traced path already exists in `devbus.rs`) and the disk digest;
+- a public instruction counter and run-until-idle;
+- the unit probe (`x64_probe.rs`, 199 lines, ported to `pc`, `x0` to `x2` and the link register);
+- an architecture switch in `lockstep.rs` (330 lines).
+
+Estimated from those sizes: about 500 to 700 lines on the existing core, not a new emulator. *Unknown:* whether v6.12 with this configuration boots on it (it advertises no LSE atomics and no CRC or crypto instructions, and has only GICv2, which the arm64 configuration builds in), and its speed (it has no JIT tier; the x86-64 core has one).
+
+**(b) A native engine on arm64 hosts.**
+- *Read from code:* `hologram-hv` runs on Linux KVM on x86-64 only. About 1,450 of its lines are x86-specific: PVH boot, the memory layout, vCPU setup with CPUID, MSRs and segment registers, the 16550 console, and WHP. A KVM backend for arm64 needs a counterpart of each: vCPU init, an in-kernel GICv3, a device-tree boot of the arm64 `Image`, and a PL011 or virtio console; PSCI comes from KVM.
+- *Read from code:* `vz.rs` configures Apple's Virtualization framework but is not started by `hv`. On Apple silicon that framework runs arm64 guests only, so it would boot the arm64 kernel built above.
+- *Read from public sources:* Android's Virtualization Framework is a system API. It requires `MANAGE_VIRTUAL_MACHINE` (signature, privileged or development), so an app from a store cannot use it; it can be granted over adb for development. iOS gives third-party apps no hypervisor.
+
+**(c) The tab on a phone.**
+- *Read from code:* the browser build already holds both cores: `X64Workspace` (512 MiB default, with a WebAssembly JIT tier) and `Aarch64Workspace` (512 MiB fixed, no JIT). Guest memory lives in 32-bit WebAssembly memory. Nothing requires an x86 host, threads, SIMD or shared memory.
+- *Measured, on a desktop only (machine track):* the emulator aborts near 2.6 GB of memory plus disk.
+- *Unknown:* whether a phone browser grants that much WebAssembly memory, and whether the machine boots there at all. Nobody has tried.
+- An arm64 guest would not help in the tab. The guest is emulated whatever the host processor is, and the arm64 core lacks the x86-64 core's JIT. The premise "an arm64 emulator would be needed" is refuted (one exists); the conclusion holds. *The speed comparison is not measured.*
+
+**What an arm64 phone gets today.**
+- The x86-64 Debian machine in the tab emulator, untried on any phone.
+- No native engine: Android does not open its framework to store apps, and iOS has none.
+
+To do better, cheapest first:
+1. Measure the tab machine on an Android and an iOS phone, with memory and boot time.
+2. Give the arm64 core a JIT tier and wire it as a tab machine with this arm64 kernel.
+3. On Android only, a preinstalled or development build using the Virtualization Framework.
+4. Native arm64 Linux hosts (edge boxes, arm64 servers): an arm64 KVM backend for `hologram-hv`. The kernel it would boot is the one PR 201 builds.
+
 ## 11. Repository rules (binding)
 
 - Read `AGENTS.md`, `GOVERNANCE.md`, `SECURITY.md` and `ARCHITECTURE_INDEX.md` of each repository touched before working in it. Run the Qortara checks they name before protected work. Do not edit `.qortara/` by hand, do not claim owner approval, and record any `NOT_ESTABLISHED` policy as an open owner action.
