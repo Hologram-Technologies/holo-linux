@@ -588,6 +588,30 @@ The owner's instruction, 2026-12-07: "apply any insights from this building proc
 - **A batch of twenty** (its judgement, unmeasured): one shared template project so the toolchain and lock are paid once per CI job, units as modules, each its own root; certificates for units in parallel jobs; the measured case cap from the start; a planted defect per unit; one table of per-unit stage times, so the slow shape shows by unit three and not unit twenty.
 
 
+### Into the live implementation: the integration contract
+
+Proposed 2026-12-07 to the Hologram coordinator (shape accepted) and the Linux Desktop session (not yet answered). It changes no default.
+
+1. **One more machine.** The kernel track supplies, by κ, the kernel built from `torvalds/linux`, its modules, and per unit the model-built replacement. The machine track's `catalogue` lists "Debian 13 on the Hologram kernel": the same Debian root disk, this kernel. Opt-in, beside the default, on both engines. The distributions' own kernels stay the default until the owner says otherwise.
+2. **One word decides units.** `Kernel.Swap` chooses per unit between upstream code and the model's code. It is a proved decision over the labels it is given. That the boot files actually assembled match its decision is host code, tested, not proved.
+3. **One place the swap happens:** where boot files are assembled (`boot::MODULES` in `hologram-hv`; `shell/machine/build-x64.mjs` in the tab).
+4. **Real-time test, in a disposable machine only.** A unit is replaced while the machine runs; the page labels each unit and shows its κ.
+5. **Shared tests.** The machine track's face tests pass unchanged on this machine; this track adds boot, workload and lockstep. The Kubernetes node check is rerun on this kernel; the options it needs were asked of that session.
+6. **Nothing built from kernel source is published** on the live site or in holo-linux until K4 and K5 are answered. Until then: CI and local only.
+
+Held until the owner answers (the coordinator has put these to him): which kernel live machines boot; the licence; whether a live unit may run outside a person's own disposable machine (K11, default no).
+
+**The labels, per the LexLean session (item on the certified record read from SPEC.md at tag v0.4.6; the rest from its notes or stated unknown).**
+
+- **Certified** is read, never asserted: `lexlean production build` writes a `lexlean/production-result/3` document whose per-root, per-target `certification` has the closed status `kernel-checked`. For a bundle built elsewhere, `verify_artifact` reports `lexlean/production-replay/2` with status `bindings-verified`; disagreement is error LLV7102. Replay does not re-run Lean, so the page may say "certified" only for a build this project's CI ran itself, or else must say "the bundle's own record says kernel-checked".
+- **Certified means the model was preserved into Rust, and nothing else.** It says nothing about the C shim, the linking, or agreement with upstream Linux. Lockstep is the only evidence for those, and it is a test.
+- **"Live, not certified" has no definition in released LexLean.** A `rust-core` build in 0.4.6 either has the record or is not a production build. In this project the label means exactly: code projected from the model by a build that did not produce the record. That label is this project's to assert, and the page must not present it as LexLean's.
+- **Versions.** Each record binds its compiler version, compiler-semantics ID and Lean toolchain. Nothing in LexLean relates a word proved under 0.4.6 to one proved under 0.4.3. The register therefore records the compiler-semantics ID in every entry and never compares κ across different semantics. Whether one model source gives the same κ under both versions is untested; assume not.
+- **Live speed on released `rust-core`: not measured; whole package re-emitted.** Per-function re-emit and a kept `serve` are unreleased (PRs 688, 689, 690). Measured neighbours only: a one-function edit recompiles in 0.6 to 1 s (dev) and about 5 s (release) on the MNIST example, `rust-std`. Phase 1 measures this for crc16 and reports it.
+- **Certificate cost for one small project per unit: untested.** The growth measured on MNIST is per root as the root grows, so small roots should stay cheap, with the fixed per-project cost paid each time. This is inference. Reuse of a proved module across projects by κ: none known in a released version.
+- **A wrong-code report** goes to `kernel-lexlean-needs.md` with: the model file, exact build command and version, the projected Rust, one input with expected and actual output, and upstream C's answer on that input. First run the reference evaluator on that input. Evaluator and projected code differ: a LexLean defect, urgent. They agree and both differ from the kernel: the model is wrong.
+
+
 ### After the three phases: the built-in kernel
 
 This is where "the real Linux kernel is a LexLean model" is finished, and it is years, not months.
