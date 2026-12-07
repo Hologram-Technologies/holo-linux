@@ -684,6 +684,8 @@ The end state is the owner's: no upstream C compiled into what runs, the kernel 
 | K11 | May a live, uncertified kernel unit run anywhere but a person's own disposable machine (section 6.8)? | No |
 | K12 | Is the kernel's model a part of Hologram's one model (one project, one κ for the whole), or its own model that Hologram's names by κ? This decides where it lives (K1) and what licence the whole carries (K4) | Its own model, named by κ, until K4 is answered |
 | K13 | Which `torvalds/linux` tag: `v6.12` (long-term, what Debian's kernel descends from, without the later 6.12.y fixes, which are not in that repository) or the newest mainline release? | `v6.12` |
+
+**K13 and the oracle's root, decided by the owner 2026-12-07.** Asked "Move the kernel track to Alpine and its kernel line once the first unit is green?", he answered "Yes, after crc16". So: the kernel stays built from `torvalds/linux`, unpatched. Until crc16's lockstep is green the base stays v6.12 on the Debian 13 root. Then, as one step: the tag moves to the upstream release Alpine's current kernel descends from (6.18 per the desktop track's document for Alpine 3.24; verify against Alpine's package at the time, and pin by commit), the root disk the oracle boots becomes Alpine (OpenRC, musl), the configuration starts from Alpine's small kernel configuration and must still carry the Kubernetes check's options, and every unit's lockstep is re-run. Change nothing else in that step.
 | K10 | Should UORust's maintainers be asked to host the C front end, or is it a separate tool? | Ask first; separate if declined |
 
 ## 13. Coordination
