@@ -536,6 +536,48 @@ The unit is a whole module again, now with state. On the one-processor lockstep 
 
 Exit test: all 17 modules of `boot::MODULES` are canonical; unmodified Debian and Alpine userlands boot and pass F1 to F3 with every loaded module projected from its model; C2 and C4 result vectors equal the oracle's for the file-system, block, network and virtio suites; each module within the speed budget; the composition theorem proved; R1 to R4 passed for each module. The sentence this earns: "every kernel module Hologram's machine loads is a projection of its LexLean model". If M1 was declined, the phase ends with every module at level 3 and whatever pure functions Phase 2 made canonical, and says so.
 
+### The fast path: what the first unit taught, applied to every later one
+
+The owner's instruction, 2026-12-07: "apply any insights from this building process to streamline the build of future Linux kernel modules; aim to make it as fast as possible". The first unit (`crc16`: holo-linux PR #12, hologram-compute PR #199) was built by hand, as a first unit must be. No later unit should be. The rule: **a step done by hand twice becomes a generator, a template or a cache before the third unit starts.**
+
+**What the first unit showed** (from its PRs and notes on 2026-12-07; its own stage times are still to be reported, so no time below is measured unless it says so):
+- One pure unit cost about 3,900 added lines across 18 files in holo-linux, most of it registration, feature files, proofs split into many small theorems, and project scaffolding, plus a hand-written boundary (`boundary.rs`, `crc16_glue.c`) and workflow steps in hologram-compute. Almost all of that has the same shape for the next unit.
+- LexLean 0.4.3 has no induction and no rewriting proof kind. "The table form equals the bitwise form over a whole buffer" cannot be one theorem; it is two lemmas a reader composes.
+- An exhaustive theorem over 4,096 cases trapped Lean's kernel. It was split into one theorem per high byte.
+- A theorem whose statement reaches `equal` over bytes cannot be put to Lean's kernel on the pin (found by the names kernel the same day). State theorems over numbers; test the byte handling.
+- `linear_arithmetic` fails past 12 rules in one judge (found by the Tauri track). Split at 12.
+- The unit's Rust export needed LexLean 0.4.6's project schema, while the app's words stay on prism-code's 0.4.3. So a unit is its own LexLean project beside the app.
+- The harness freezes the guest's clocks while the instruction pointer is inside the unit, so a unit compiled from other code cannot change anything else by how long it takes. What the comparison hides is exactly the unit's own instruction count and where in it a pending interrupt lands.
+- The oracle kernel builds twice in CI with equal names, and stays in the workflow's cache; no kernel source or binary is committed.
+
+**The unit kit** (build it before unit three; it lives in holo-linux, in the way `tools/kernel-words` generates Hologram's words):
+1. **One table per unit.** `units/<name>/unit.toml`: the unit's name, its upstream path at the pinned commit, its exported symbols with their C signatures, its kind (pure or stateful), its source of knowledge (a public specification, or lifted), its family and parameters if it has one, and the commands that exercise it in the guest. Everything else is generated from this table or refused.
+2. **Generated, never written:** the registration rows (IDs, claims, authorities), the feature files and refusals, the LexLean project scaffold and its lock, the boundary (the Rust `extern "C"` side and the C glue, from the signatures), the exercise script, and the unit's entry in the CI matrix. A boundary that needs a line the generator cannot produce is a finding, recorded, and then a generator change.
+3. **Families before instances.** Write a model once per family and make each unit a set of parameters. First family: CRCs by the standard parameters (width, polynomial, reflected input and output, initial value, final xor), which covers `crc16`, `crc32`, `crc32c`, `crc-ccitt`, `crc-t10dif`, `crc7`, `crc8` and `crc64`. Then one's-complement checksums, then integer parsing and formatting. Whether theorems can be proved once for a family or must be re-proved per instance is a question put to the LexLean session; until answered, the generator writes the per-instance theorems from one template.
+4. **Proof templates, fixed.** Exhaustive facts over 8 or 16 bits: at most 256 cases per theorem, generated. Rule tables: at most 12 rules per judge. No theorem over bytes; no `if` over 2^64 constants; no large literal multipliers (issue 694). A shared module of bit and byte lemmas (mask, shift, split a 16-bit value into bytes), proved once and imported. A new proof shape is tried on one case before it is generated for all.
+5. **One reusable workflow**, called with a unit's name: project, compile the unit only, replay its recorded calls, run lockstep, plant the defect, publish the row. No per-unit workflow text.
+
+**Caches, all by κ, so nothing is computed twice:**
+- the oracle build tree, keyed by kernel commit, configuration κ and toolchain κ: built once, reused by every unit;
+- the baseline traces and the recorded calls of each unit, keyed by oracle κ and exercise script κ;
+- a machine snapshot taken just before the unit loads, so a lockstep run starts there and not at power-on (the Debian boot alone is about 12 billion instructions);
+- proofs and certificates, keyed by the declaration's or program's κ, as far as LexLean allows (per-declaration checking is PR 692; certificate reuse is in progress there; neither is released);
+- the projected crate and the compiled unit, keyed by model κ.
+
+**Order of checks, cheapest first, stop at the first failure:**
+1. `prism-code check` on the model (seconds).
+2. The recorded calls replayed against the model's evaluator and against the compiled unit on the host, with no guest at all (seconds).
+3. Lockstep from the pre-load snapshot (target: under a minute; unmeasured).
+4. Lockstep from power-on, the planted defect, the four-processor run and the certificates: only once 1 to 3 pass, and in parallel.
+
+**Parallel by construction.** Units do not share files: one directory, one PR, one row each. Pure units of one family are batched in one PR. CI runs them as a matrix against the one cached oracle. Two sessions never hold the same unit; the register row's `owner` field says who.
+
+**Mutation instead of hand-planted defects.** The kit plants the defect itself: it flips one constant or one table entry in the model, expects each gate to fail, and records the result. A gate that survives a mutation fails the build.
+
+**Measure, then cut.** Each unit publishes a stage table: scaffold, model, proofs, check, projection, certificates, compile, call replay, lockstep, CI wall time, and agent time end to end. Targets, to be replaced by measurements after unit three: a pure unit in an existing family, from its table to a canonical row, in under an hour of CI and with no hand-written file; a pure unit in a new family in under a day. After each unit, five lines go into `docs/UNIT-PLAYBOOK.md`: what was slow, what was repeated, what the kit now does about it.
+
+**From the LexLean session** (asked 2026-12-07; its answer is to be recorded here as its own): the cheapest proof shapes and a safe case count per theorem; whether lemmas proved once can be imported by κ without re-proving; what dominates check and certificate time for a unit of this size; how units on 0.4.6 should sit beside the app on 0.4.3; and whether its generator and fixture work should be reused by the kit.
+
 ### After the three phases: the built-in kernel
 
 This is where "the real Linux kernel is a LexLean model" is finished, and it is years, not months.
