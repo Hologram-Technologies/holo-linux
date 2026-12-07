@@ -92,7 +92,7 @@ theorem{
 theorem{
   name: arm64_is_not_the_lockstep_kernel,
   parameters: [],
-  statement: ((((Kernel.Config::valueAt 2 17) =? 2) && (((Kernel.Config::valueAt 2 18) =? 2) && ((Kernel.Config::valueAt 2 21) =? 0))) = true),
+  statement: ((((Kernel.Config::valueAt 2 17) =? 2) && (((Kernel.Config::valueAt 2 18) =? 2) && (((Kernel.Config::valueAt 2 64) =? 0) && ((Kernel.Config::valueAt 2 21) =? 0)))) = true),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
@@ -132,7 +132,7 @@ definition{
   name: breaksAcceptsExactlyOnArm64,
   parameters: [length : Nat, number : Nat, arch : Nat],
   result: Bool,
-  body: (((length =? 3) && (arch =? 2)) && (((Kernel.Config::accepts length number arch) && (not ((1 <=? number) && (number <=? 64)))) || ((not (Kernel.Config::accepts length number arch)) && ((1 <=? number) && (number <=? 64)))))
+  body: (((length =? 3) && (arch =? 2)) && (((Kernel.Config::accepts length number arch) && (not ((1 <=? number) && (number <=? 65)))) || ((not (Kernel.Config::accepts length number arch)) && ((1 <=? number) && (number <=? 65)))))
 }
 
 theorem{
