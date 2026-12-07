@@ -97,7 +97,7 @@ The three honesty levels (R2):
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
 | `KG-01` | `build` | Each of the 17 units the machine loads is built as a module | `Proofs.Config.every_unit_is_a_module` |
-| `KG-02` | `build` | The lockstep kernel never preempts kernel code, prints no times and is placed at a fixed address | `Proofs.Config.lockstep_is_sequential` |
+| `KG-02` | `build` | The lockstep kernel preempts lazily, the least its release offers, prints no times and is placed at a fixed address | `Proofs.Config.lockstep_is_sequential` |
 | `KG-03` | `build` | Units can be loaded, unloaded and patched while the kernel runs | `Proofs.Config.units_can_be_swapped` |
 | `KG-04` | `build` | Every option the configuration holds is stated as y, m or n, and nothing is stated past the last | `Proofs.Config.every_option_is_stated` |
 | `KG-05` | `build` | Every option a Kubernetes node's check names, and the cpusets' many-processor kernel, is built in or a module | `Proofs.Config.a_node_has_what_it_checks` |

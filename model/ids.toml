@@ -256,7 +256,7 @@ theorems = ["Proofs.Config.every_unit_is_a_module"]
 id = "KG-02"
 level = "build"
 suite = "config"
-statement = "The lockstep kernel never preempts kernel code, prints no times and is placed at a fixed address"
+statement = "The lockstep kernel preempts lazily, the least its release offers, prints no times and is placed at a fixed address"
 theorems = ["Proofs.Config.lockstep_is_sequential"]
 
 [[id]]
