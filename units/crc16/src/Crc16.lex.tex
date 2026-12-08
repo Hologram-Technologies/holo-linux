@@ -136,5 +136,75 @@ theorem{
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: over,
+  parameters: [bytes : (List UInt16), crc : UInt16],
+  result: UInt16,
+  body: (match bytes
+    | List.nil => crc
+    | List.cons byte rest => (over rest (byteStep crc byte))),
+  recursive_argument: bytes,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bitwiseOver,
+  parameters: [bytes : (List UInt16), crc : UInt16],
+  result: UInt16,
+  body: (match bytes
+    | List.nil => crc
+    | List.cons byte rest => (bitwiseOver rest (bitwiseStep (prim bit_xor crc byte : UInt16)))),
+  recursive_argument: bytes,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joined,
+  parameters: [first : (List UInt16), second : (List UInt16)],
+  result: (List UInt16),
+  body: (match first
+    | List.nil => second
+    | List.cons byte rest => (cons byte (joined rest second))),
+  recursive_argument: first
+}
+
+theorem{
+  name: a_buffer_in_two_pieces,
+  parameters: [first : (List UInt16), second : (List UInt16), crc : UInt16],
+  statement: ((over (joined first second) crc) = (over second (over first crc))),
+  proof: induction{
+    branches: [
+      {proof: simplify{definitions: [joined, over]}, binders: [], constructor: nil},
+      {
+        proof: simplify{definitions: [hypothesis, joined, over]},
+        binders: [byte, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [crc],
+    scrutinee: first
+  },
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: forms_agree_over_a_buffer,
+  parameters: [bytes : (List UInt16), crc : UInt16],
+  statement: ((forall (mixed : UInt16), ((parityStep mixed) = (bitwiseStep mixed))) -> ((over bytes crc) = (bitwiseOver bytes crc))),
+  proof: induction{
+    branches: [
+      {proof: simplify{definitions: [bitwiseOver, over]}, binders: [], constructor: nil},
+      {
+        proof: simplify{definitions: [bitwiseOver, byteStep, hypothesis, over]},
+        binders: [byte, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [crc],
+    scrutinee: bytes
+  },
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}
