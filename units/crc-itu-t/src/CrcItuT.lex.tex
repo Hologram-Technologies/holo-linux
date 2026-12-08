@@ -1,0 +1,138 @@
+\begin{lexlean}{CrcItuT}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{unit.titles@1.0.0}
+\title{Cyclic redundancy check}
+\begin{semanticmodule}
+definition{
+  name: right,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (match (prim shift_right value amount : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: left,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (match (prim shift_left value amount : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (if (prim equal (prim bit_and value (32768 : UInt16) : UInt16) (32768 : UInt16) : Bool) then (prim bit_xor (left (prim bit_and value (32767 : UInt16) : UInt16) (1 : UInt32)) (4129 : UInt16) : UInt16) else (left value (1 : UInt32))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: bitwiseStep,
+  parameters: [crc : UInt16, byte : UInt16],
+  result: UInt16,
+  body: (step (step (step (step (step (step (step (step (prim bit_xor crc (left byte (8 : UInt32)) : UInt16))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: swapped,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (prim bit_xor (left (prim bit_and value (255 : UInt16) : UInt16) (8 : UInt32)) (right value (8 : UInt32)) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: foldHigh,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (prim bit_xor value (right (prim bit_and value (255 : UInt16) : UInt16) (4 : UInt32)) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: foldTop,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (prim bit_xor value (left (prim bit_and value (15 : UInt16) : UInt16) (12 : UInt32)) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: foldMiddle,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (prim bit_xor value (left (prim bit_and value (255 : UInt16) : UInt16) (5 : UInt32)) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: closedStep,
+  parameters: [crc : UInt16, byte : UInt16],
+  result: UInt16,
+  body: (foldMiddle (foldTop (foldHigh (prim bit_xor (swapped crc) byte : UInt16)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: byteStep,
+  parameters: [crc : UInt16, byte : UInt16],
+  result: UInt16,
+  body: (closedStep crc byte),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: next,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (match (prim checked_add value (1 : UInt16) : (Option UInt16))
+    | Option.none => value
+    | Option.some more => more),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: agreesFrom,
+  parameters: [fuel : Nat, byte : UInt16],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (if (prim equal (closedStep (0 : UInt16) byte) (bitwiseStep (0 : UInt16) byte) : Bool) then (agreesFrom rest (next byte)) else false)),
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: closed_form_is_bitwise_on_a_byte,
+  parameters: [],
+  statement: ((agreesFrom 256 (0 : UInt16)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: check_value,
+  parameters: [],
+  statement: ((byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (0 : UInt16) (49 : UInt16)) (50 : UInt16)) (51 : UInt16)) (52 : UInt16)) (53 : UInt16)) (54 : UInt16)) (55 : UInt16)) (56 : UInt16)) (57 : UInt16)) = (12739 : UInt16)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,17 @@
+# The crc-itu-t unit's model, as the unit kit reads it.
+name = "crc-itu-t"
+module = "CrcItuT"
+root = "KernelUnit.CrcItuT.byteStep"
+# The step takes the value and one byte, each as this type, and answers the value.
+value = "u16"
+byte = "u16"
+
+# The algorithm's public definition: CRC ITU-T V.41 highest bit first (the catalogue's CRC-16/XMODEM), x^16 + x^12 + x^5 + 1.
+# The model is written from these numbers and held to them, every value by every byte, in CI.
+[algorithm]
+kind = "crc"
+width = 16
+polynomial = 0x1021
+reflected = false
+# The nine characters 123456789 from a value of 0.
+check = 0x31C3
