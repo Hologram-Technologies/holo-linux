@@ -221,7 +221,18 @@ jobs:
               --target x86_64-unknown-none -C opt-level=3 -C codegen-units=1 -C panic=abort \
               -C relocation-model=static -C code-model=kernel -C debuginfo=0 loop.rs -o loop.o )
           size work/loop.o
-          objdump -d --no-show-raw-insn work/loop.o | head -150
+          objdump -d --no-show-raw-insn work/loop.o | head -60
+          try() {
+            echo "=== trial $1: $2"
+            ( cd work && "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type lib --crate-name "$UNIT_PACKAGE" --emit obj \
+                --target x86_64-unknown-none -C opt-level=3 -C codegen-units=1 -C panic=abort \
+                -C relocation-model=static -C code-model=kernel -C debuginfo=0 -C llvm-args="$2" loop.rs -o "loop-$1.o" )
+            size "work/loop-$1.o"
+            objdump -d --no-show-raw-insn "work/loop-$1.o" | head -"$3"
+          }
+          try inline "-inline-threshold=100000" 60
+          try unroll4 "-inline-threshold=100000 -unroll-runtime -unroll-count=4" 110
+          try unroll8 "-inline-threshold=100000 -unroll-runtime -unroll-count=8" 160
       - uses: actions/upload-artifact@v4
         if: always()
         with:
