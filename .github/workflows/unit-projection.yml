@@ -268,10 +268,10 @@ jobs:
         working-directory: work
         run: |
           set -eu
-          # A planted defect: the polynomial's constant changed by one in a copy of the projected text.
+          # A planted defect: the constant added for a byte of odd parity (0xC001) changed by one in a copy of the projected text.
           mkdir defect && cp replay.rs vectors.txt defect/
-          test "$(grep -c 40961 crc16_model.rs)" -ge 1
-          sed 's/40961/40960/g' crc16_model.rs > defect/crc16_model.rs
+          test "$(grep -c 49153 crc16_model.rs)" -ge 1
+          sed 's/49153/49152/g' crc16_model.rs > defect/crc16_model.rs
           ( cd defect && "$HOME/.cargo/bin/rustc" --edition 2021 --target "${{ matrix.native }}" -C opt-level=3 replay.rs -o replay )
           if ( cd defect && ./replay vectors.txt answers.bin ) > defect.txt 2>&1; then
             echo "the planted defect was not seen"; cat defect.txt; exit 1
@@ -395,8 +395,8 @@ jobs:
         run: |
           set -eu
           mkdir defect && cp bare.rs replay.mjs vectors.txt defect/
-          test "$(grep -c 40961 crc16_model.rs)" -ge 1
-          sed 's/40961/40960/g' crc16_model.rs > defect/crc16_model.rs
+          test "$(grep -c 49153 crc16_model.rs)" -ge 1
+          sed 's/49153/49152/g' crc16_model.rs > defect/crc16_model.rs
           ( cd defect && "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type cdylib --target wasm32-unknown-unknown \
               -C opt-level=3 -C panic=abort bare.rs -o crc16_model.wasm )
           if ( cd defect && node replay.mjs crc16_model.wasm vectors.txt answers.bin ) > defect.txt 2>&1; then
