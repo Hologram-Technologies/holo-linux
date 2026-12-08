@@ -1,0 +1,362 @@
+\begin{lexlean}{Ext4Dirhash}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{unit.titles@1.0.0}
+\title{Cyclic redundancy check}
+\begin{semanticmodule}
+definition{
+  name: right,
+  parameters: [value : UInt64, amount : UInt32],
+  result: UInt64,
+  body: (match (prim shift_right value amount : (Option UInt64))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: left,
+  parameters: [value : UInt64, amount : UInt32],
+  result: UInt64,
+  body: (match (prim shift_left value amount : (Option UInt64))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: high,
+  parameters: [value : UInt64],
+  result: UInt64,
+  body: (right value (32 : UInt32)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: low,
+  parameters: [value : UInt64],
+  result: UInt64,
+  body: (prim bit_xor value (left (right value (32 : UInt32)) (32 : UInt32)) : UInt64),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: pack,
+  parameters: [upper : UInt64, lower : UInt64],
+  result: UInt64,
+  body: (prim bit_xor (left upper (32 : UInt32)) lower : UInt64),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: add,
+  parameters: [x : UInt64, y : UInt64],
+  result: UInt64,
+  body: (low (match (prim checked_add x y : (Option UInt64))
+    | Option.none => x
+    | Option.some sum => sum)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: turn,
+  parameters: [x : UInt64, by : UInt32, rest : UInt32],
+  result: UInt64,
+  body: (prim bit_xor (low (left x by)) (right x rest) : UInt64),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: roundSelect,
+  parameters: [a : UInt64, b : UInt64, c : UInt64, d : UInt64, x : UInt64, by : UInt32, rest : UInt32],
+  result: UInt64,
+  body: (turn (add (add a (prim bit_xor d (prim bit_and b (prim bit_xor c d : UInt64) : UInt64) : UInt64)) x) by rest),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: roundMajority,
+  parameters: [a : UInt64, b : UInt64, c : UInt64, d : UInt64, x : UInt64, by : UInt32, rest : UInt32],
+  result: UInt64,
+  body: (turn (add (add a (prim bit_xor (prim bit_and b c : UInt64) (prim bit_and (prim bit_xor b c : UInt64) d : UInt64) : UInt64)) (add x (1518500249 : UInt64))) by rest),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: roundParity,
+  parameters: [a : UInt64, b : UInt64, c : UInt64, d : UInt64, x : UInt64, by : UInt32, rest : UInt32],
+  result: UInt64,
+  body: (turn (add (add a (prim bit_xor (prim bit_xor b c : UInt64) d : UInt64)) (add x (1859775393 : UInt64))) by rest),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage24,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (if (prim equal which (0 : UInt64) : Bool) then (pack a b) else (pack c d)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage23,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage24 which a (roundParity b c d a w4 (15 : UInt32) (17 : UInt32)) c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage22,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage23 which a b (roundParity c d a b w0 (11 : UInt32) (21 : UInt32)) d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage21,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage22 which a b c (roundParity d a b c w5 (9 : UInt32) (23 : UInt32)) w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage20,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage21 which (roundParity a b c d w1 (3 : UInt32) (29 : UInt32)) b c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage19,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage20 which a (roundParity b c d a w6 (15 : UInt32) (17 : UInt32)) c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage18,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage19 which a b (roundParity c d a b w2 (11 : UInt32) (21 : UInt32)) d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage17,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage18 which a b c (roundParity d a b c w7 (9 : UInt32) (23 : UInt32)) w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage16,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage17 which (roundParity a b c d w3 (3 : UInt32) (29 : UInt32)) b c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage15,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage16 which a (roundMajority b c d a w6 (13 : UInt32) (19 : UInt32)) c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage14,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage15 which a b (roundMajority c d a b w4 (9 : UInt32) (23 : UInt32)) d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage13,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage14 which a b c (roundMajority d a b c w2 (5 : UInt32) (27 : UInt32)) w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage12,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage13 which (roundMajority a b c d w0 (3 : UInt32) (29 : UInt32)) b c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage11,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage12 which a (roundMajority b c d a w7 (13 : UInt32) (19 : UInt32)) c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage10,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage11 which a b (roundMajority c d a b w5 (9 : UInt32) (23 : UInt32)) d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage9,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage10 which a b c (roundMajority d a b c w3 (5 : UInt32) (27 : UInt32)) w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage8,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage9 which (roundMajority a b c d w1 (3 : UInt32) (29 : UInt32)) b c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage7,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage8 which a (roundSelect b c d a w7 (19 : UInt32) (13 : UInt32)) c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage6,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage7 which a b (roundSelect c d a b w6 (11 : UInt32) (21 : UInt32)) d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage5,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage6 which a b c (roundSelect d a b c w5 (7 : UInt32) (25 : UInt32)) w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage4,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage5 which (roundSelect a b c d w4 (3 : UInt32) (29 : UInt32)) b c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage3,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage4 which a (roundSelect b c d a w3 (19 : UInt32) (13 : UInt32)) c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage2,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage3 which a b (roundSelect c d a b w2 (11 : UInt32) (21 : UInt32)) d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage1,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage2 which a b c (roundSelect d a b c w1 (7 : UInt32) (25 : UInt32)) w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: stage0,
+  parameters: [which : UInt64, a : UInt64, b : UInt64, c : UInt64, d : UInt64, w0 : UInt64, w1 : UInt64, w2 : UInt64, w3 : UInt64, w4 : UInt64, w5 : UInt64, w6 : UInt64, w7 : UInt64],
+  result: UInt64,
+  body: (stage1 which (roundSelect a b c d w0 (3 : UInt32) (29 : UInt32)) b c d w0 w1 w2 w3 w4 w5 w6 w7),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: sums,
+  parameters: [before : UInt64, after : UInt64],
+  result: UInt64,
+  body: (pack (add (high before) (high after)) (add (low before) (low after))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: transform,
+  parameters: [which : UInt64, ab : UInt64, cd : UInt64, w01 : UInt64, w23 : UInt64, w45 : UInt64, w67 : UInt64],
+  result: UInt64,
+  body: (sums (if (prim equal which (0 : UInt64) : Bool) then ab else cd) (stage0 which (high ab) (low ab) (high cd) (low cd) (high w01) (low w01) (high w23) (low w23) (high w45) (low w45) (high w67) (low w67))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+theorem{
+  name: a_known_answer_first_half,
+  parameters: [],
+  statement: ((transform (0 : UInt64) (7441392450524785545 : UInt64) (11005351623184766070 : UInt64) (7233733596990105189 : UInt64) (7812454979694718573 : UInt64) (8391176362399331957 : UInt64) (3616806636774306867 : UInt64)) = (13236118076244082273 : UInt64)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_known_answer_second_half,
+  parameters: [],
+  statement: ((transform (1 : UInt64) (7441392450524785545 : UInt64) (11005351623184766070 : UInt64) (7233733596990105189 : UInt64) (7812454979694718573 : UInt64) (8391176362399331957 : UInt64) (3616806636774306867 : UInt64)) = (5457217114478393312 : UInt64)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

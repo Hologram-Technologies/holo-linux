@@ -1,0 +1,12 @@
+# The model of the transform inside ext4's directory hash, as the unit kit reads it.
+name = "ext4-dirhash"
+module = "Ext4Dirhash"
+root = "KernelUnit.Ext4Dirhash.transform"
+# The transform is given two words of state to a value and answers two.
+value = "u64"
+byte = "u64"
+
+# The definition: MD4's transform (RFC 1320) cut down to four words of state, eight of input and
+# three rounds of eight steps. The model is held to it, written again in CI, on 200,000 inputs.
+[algorithm]
+kind = "half-md4"
