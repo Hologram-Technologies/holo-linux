@@ -190,13 +190,13 @@ theorem{
 
 theorem{
   name: forms_agree_over_a_buffer,
-  parameters: [bytes : (List UInt16), crc : UInt16],
-  statement: ((forall (mixed : UInt16), ((parityStep mixed) = (bitwiseStep mixed))) -> ((over bytes crc) = (bitwiseOver bytes crc))),
+  parameters: [bytes : (List UInt16), crc : UInt16, agree : (forall (mixed : UInt16), ((parityStep mixed) = (bitwiseStep mixed)))],
+  statement: ((over bytes crc) = (bitwiseOver bytes crc)),
   proof: induction{
     branches: [
       {proof: simplify{definitions: [bitwiseOver, over]}, binders: [], constructor: nil},
       {
-        proof: simplify{definitions: [bitwiseOver, byteStep, hypothesis, over]},
+        proof: simplify{definitions: [agree, bitwiseOver, byteStep, hypothesis, over]},
         binders: [byte, rest, hypothesis],
         constructor: cons
       }
