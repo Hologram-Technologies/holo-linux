@@ -681,5 +681,61 @@ theorem{
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: statedFunctions,
+  parameters: [],
+  result: UInt64,
+  body: (8 : UInt64),
+  axioms: []
+}
+
+definition{
+  name: statedEntries,
+  parameters: [],
+  result: UInt64,
+  body: (1 : UInt64),
+  axioms: []
+}
+
+definition{
+  name: statedEntry,
+  parameters: [],
+  result: String,
+  body: "ext4fs_dirhash",
+  axioms: []
+}
+
+definition{
+  name: statedGivesWay0,
+  parameters: [],
+  result: String,
+  body: "half_md4_transform",
+  axioms: []
+}
+
+definition{
+  name: statedLines0,
+  parameters: [],
+  result: UInt64,
+  body: (41 : UInt64),
+  axioms: []
+}
+
+definition{
+  name: statedGivesWay1,
+  parameters: [],
+  result: String,
+  body: "TEA_transform",
+  axioms: []
+}
+
+definition{
+  name: statedLines1,
+  parameters: [],
+  result: UInt64,
+  body: (16 : UInt64),
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
