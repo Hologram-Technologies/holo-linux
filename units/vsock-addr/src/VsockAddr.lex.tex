@@ -116,7 +116,7 @@ theorem{
 theorem{
   name: an_unbound_address_is_not_bound,
   parameters: [],
-  statement: ((isBound unbound) = false),
+  statement: ((isBound (unbound)) = false),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
@@ -124,7 +124,7 @@ theorem{
 theorem{
   name: an_unbound_address_is_valid,
   parameters: [],
-  statement: ((verdict true unbound) = (0 : Int32)),
+  statement: ((verdict true (unbound)) = (0 : Int32)),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
