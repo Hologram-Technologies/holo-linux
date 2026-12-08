@@ -106,7 +106,8 @@ definition{
   result: UInt16,
   body: (match (prim checked_add value (1 : UInt16) : (Option UInt16))
     | Option.none => value
-    | Option.some more => more)
+    | Option.some more => more),
+  axioms: [Quot.sound, propext]
 }
 
 definition{
@@ -116,7 +117,8 @@ definition{
   body: (match fuel
     | Nat.zero => true
     | Nat.succ rest => (if (prim equal (parityStep mixed) (bitwiseStep mixed) : Bool) then (agreesFrom rest (next mixed)) else false)),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
