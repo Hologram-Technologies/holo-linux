@@ -130,9 +130,9 @@ theorem{
 }
 
 theorem{
-  name: parity_form_is_bitwise_on_4096_values,
+  name: parity_form_is_bitwise_on_every_value,
   parameters: [],
-  statement: ((agreesFrom 4096 (0 : UInt16)) = true),
+  statement: ((agreesFrom 65536 (0 : UInt16)) = true),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
