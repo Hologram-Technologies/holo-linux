@@ -101,28 +101,28 @@ definition{
 }
 
 definition{
-  name: agreesAt,
-  parameters: [index : Nat],
-  result: Bool,
-  body: (match (prim checked_convert index : (Option UInt16))
-    | Option.none => false
-    | Option.some mixed => (prim equal (parityStep mixed) (bitwiseStep mixed) : Bool))
+  name: next,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (match (prim checked_add value (1 : UInt16) : (Option UInt16))
+    | Option.none => value
+    | Option.some more => more)
 }
 
 definition{
-  name: agreesBelow,
-  parameters: [fuel : Nat],
+  name: agreesFrom,
+  parameters: [fuel : Nat, mixed : UInt16],
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => (if (agreesAt rest) then (agreesBelow rest) else false)),
+    | Nat.succ rest => (if (prim equal (parityStep mixed) (bitwiseStep mixed) : Bool) then (agreesFrom rest (next mixed)) else false)),
   recursive_argument: fuel
 }
 
 theorem{
   name: parity_form_is_bitwise_on_a_byte,
   parameters: [],
-  statement: ((agreesBelow 256) = true),
+  statement: ((agreesFrom 256 (0 : UInt16)) = true),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
