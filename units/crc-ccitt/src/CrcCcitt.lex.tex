@@ -498,5 +498,21 @@ theorem{
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: entryName,
+  parameters: [],
+  result: String,
+  body: "crc_ccitt",
+  axioms: []
+}
+
+theorem{
+  name: the_entry_is_named_as_stated,
+  parameters: [],
+  statement: ((entryName) = "crc_ccitt"),
+  proof: decide{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}

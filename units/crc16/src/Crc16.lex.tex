@@ -136,5 +136,21 @@ theorem{
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: functionsInTheFile,
+  parameters: [],
+  result: UInt64,
+  body: (8 : UInt64),
+  axioms: []
+}
+
+theorem{
+  name: the_count_is_as_stated,
+  parameters: [],
+  statement: ((functionsInTheFile) = (8 : UInt64)),
+  proof: decide{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}

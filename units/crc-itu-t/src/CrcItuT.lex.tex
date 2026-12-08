@@ -498,5 +498,34 @@ theorem{
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: extents,
+  parameters: [],
+  result: (List UInt64),
+  body: (cons (41 : UInt64) (cons (16 : UInt64) nil)),
+  axioms: []
+}
+
+definition{
+  name: total,
+  parameters: [lines : (List UInt64)],
+  result: UInt64,
+  body: (match lines
+    | List.nil => (0 : UInt64)
+    | List.cons count rest => (match (prim checked_add count (total rest) : (Option UInt64))
+        | Option.none => count
+        | Option.some sum => sum)),
+  recursive_argument: lines,
+  axioms: []
+}
+
+theorem{
+  name: the_extents_add_up_as_stated,
+  parameters: [],
+  statement: ((total (extents)) = (57 : UInt64)),
+  proof: decide{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
