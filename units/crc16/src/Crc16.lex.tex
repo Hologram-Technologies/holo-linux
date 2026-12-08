@@ -24,13 +24,107 @@ definition{
 }
 
 definition{
+  name: bitwiseStep,
+  parameters: [mixed : UInt16],
+  result: UInt16,
+  body: (step (step (step (step (step (step (step (step mixed)))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: right,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (match (prim shift_right value amount : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: left,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (match (prim shift_left value amount : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: fold,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (prim bit_xor value (right value amount) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: parity,
+  parameters: [low : UInt16],
+  result: UInt16,
+  body: (prim bit_and (fold (fold (fold low (4 : UInt32)) (2 : UInt32)) (1 : UInt32)) (1 : UInt16) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: lowTerm,
+  parameters: [low : UInt16],
+  result: UInt16,
+  body: (if (prim equal (parity low) (1 : UInt16) : Bool) then (prim bit_xor (prim bit_xor (left low (6 : UInt32)) (left low (7 : UInt32)) : UInt16) (49153 : UInt16) : UInt16) else (prim bit_xor (left low (6 : UInt32)) (left low (7 : UInt32)) : UInt16)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: parityStep,
+  parameters: [mixed : UInt16],
+  result: UInt16,
+  body: (prim bit_xor (right mixed (8 : UInt32)) (lowTerm (prim bit_and mixed (255 : UInt16) : UInt16)) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
   name: byteStep,
   parameters: [crc : UInt16, byte : UInt16],
   result: UInt16,
-  body: (step (step (step (step (step (step (step (step (prim bit_xor crc byte : UInt16))))))))),
+  body: (parityStep (prim bit_xor crc byte : UInt16)),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: agreesAt,
+  parameters: [index : Nat],
+  result: Bool,
+  body: (match (prim checked_convert index : (Option UInt16))
+    | Option.none => false
+    | Option.some mixed => (prim equal (parityStep mixed) (bitwiseStep mixed) : Bool))
+}
+
+definition{
+  name: agreesBelow,
+  parameters: [fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (if (agreesAt rest) then (agreesBelow rest) else false)),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: parity_form_is_bitwise_on_a_byte,
+  parameters: [],
+  statement: ((agreesBelow 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
