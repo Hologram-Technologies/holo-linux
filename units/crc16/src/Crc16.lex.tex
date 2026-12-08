@@ -130,6 +130,22 @@ theorem{
 }
 
 theorem{
+  name: parity_form_is_bitwise_on_4096_values,
+  parameters: [],
+  statement: ((agreesFrom 4096 (0 : UInt16)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: parity_form_is_bitwise_on_every_value,
+  parameters: [],
+  statement: ((agreesFrom 65536 (0 : UInt16)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
   name: check_value,
   parameters: [],
   statement: ((byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (0 : UInt16) (49 : UInt16)) (50 : UInt16)) (51 : UInt16)) (52 : UInt16)) (53 : UInt16)) (54 : UInt16)) (55 : UInt16)) (56 : UInt16)) (57 : UInt16)) = (47933 : UInt16)),
