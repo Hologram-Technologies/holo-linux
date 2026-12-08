@@ -1,0 +1,202 @@
+name: Unit model
+
+# Every kernel unit that has a description (units/<name>/unit.toml), each on its own: its model is
+# checked and verified under Lean's kernel, projected to Rust (`rust-core`) by the released
+# LexLean, and the projected step is held to the algorithm's public definition, every value by
+# every byte. A unit is added by adding its folder; no line of this file names a unit.
+#
+# A model here is written from an algorithm's definition, not from kernel code. That the unit
+# built from it matches the kernel is tested in hologram-compute's Kernel units workflow.
+run-name: "Unit model · ${{ github.ref_name }} · ${{ github.sha }}"
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ["kit/**", "unit/**"]
+    paths:
+      - ".github/workflows/unit-model.yml"
+      - "units/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unit-model-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The released LexLean this projection is made with, and the name of its binaries.
+  LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
+  LEXLEAN_TAG: v0.4.6
+  LEXLEAN_BINARIES: lexlean-0.4.6-binaries.tar.gz
+  LEXLEAN_BINARIES_SHA256: 1d95d6c135ff3a992e036cb4fa9919bd556113c52f3c9e2fb1014fa6f1d18c16
+  LEXLEAN_BIN_SHA256: f3792df5f7c302742c4ee5ebb4104d40316afca645eb66da5a14859b9360c862
+  RUST_VERSION: "1.97.1"
+
+jobs:
+  discover:
+    name: Which units
+    runs-on: ubuntu-24.04
+    outputs:
+      units: ${{ steps.which.outputs.units }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: which
+        run: |
+          set -eu
+          units=$(python3 units/kit/unit.py list units | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')
+          echo "units=$units" | tee -a "$GITHUB_OUTPUT"
+
+  model:
+    name: ${{ matrix.unit }}
+    needs: discover
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(needs.discover.outputs.units) }}
+    env:
+      UNIT: ${{ matrix.unit }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: The released LexLean, by name
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
+          gh release download "$LEXLEAN_TAG" -R "$LEXLEAN_REPOSITORY" -p "$LEXLEAN_BINARIES"
+          echo "$LEXLEAN_BINARIES_SHA256  $LEXLEAN_BINARIES" | sha256sum -c -
+          tar -xzf "$LEXLEAN_BINARIES"
+          bin=$(find . -path '*x86_64-unknown-linux-gnu/lexlean' -type f | head -1)
+          echo "$LEXLEAN_BIN_SHA256  $bin" | sha256sum -c -
+          chmod +x "$bin"
+          mkdir -p "$HOME/.local/bin" && cp "$bin" "$HOME/.local/bin/lexlean"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/lexlean" --version
+      - name: Lean's toolchain, as the unit pins it
+        run: |
+          set -eu
+          python3 units/kit/unit.py show units "$UNIT" | tee "$RUNNER_TEMP/unit.env"
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat "units/$UNIT/lean-toolchain")"
+      - name: Check, verify and project
+        working-directory: units/${{ matrix.unit }}
+        run: |
+          set -eu
+          . "$RUNNER_TEMP/unit.env"
+          export UNIT_ROOT UNIT_PACKAGE
+          mkdir -p "$GITHUB_WORKSPACE/projected"
+          # A unit's lock is committed. A new unit has none yet: it is written here and kept
+          # with this run, to be committed, and the run is marked.
+          if [ ! -f lexlean.lock ]; then
+            echo "::warning::units/$UNIT has no lexlean.lock; written here and kept with this run, commit it"
+            lexlean lock
+          fi
+          cp lexlean.lock "$GITHUB_WORKSPACE/projected/lexlean.lock"
+          lexlean check
+          # The request names the root, the package and the target with the digest this LexLean
+          # registers for it. It states nothing about certification: that is the result's to say.
+          lexlean production targets > targets.json
+          python3 - <<'PY'
+          import json, os
+          doc = json.load(open("targets.json"))
+          found = []
+          def walk(node):
+              if isinstance(node, dict):
+                  if node.get("id") == "rust-core" and "digest" in node:
+                      found.append(node["digest"])
+                  for value in node.values():
+                      walk(value)
+              elif isinstance(node, list):
+                  for value in node:
+                      walk(value)
+          walk(doc)
+          assert len(set(found)) == 1, found
+          request = {"spec": "lexlean/production-request/2",
+                     "roots": [{"root": os.environ["UNIT_ROOT"],
+                                "package": {"name": os.environ["UNIT_PACKAGE"], "version": "0.1.0"},
+                                "targets": [{"id": "rust-core", "digest": found[0]}]}]}
+          json.dump(request, open("request.json", "w"), separators=(",", ":"))
+          print(json.dumps(request))
+          PY
+          lexlean production build --request request.json
+          bundle=$(find .lexlean/production -mindepth 1 -maxdepth 1 -type d)
+          test "$(echo "$bundle" | grep -c .)" = 1
+          lexlean production verify-artifact "$bundle"
+          # What LexLean's own record says of this projection: it must say kernel-checked.
+          python3 - "$bundle/result.json" <<'PY'
+          import json, sys
+          found = []
+          def walk(node):
+              if isinstance(node, dict):
+                  if "certification" in node:
+                      found.append(node["certification"])
+                  for value in node.values():
+                      walk(value)
+              elif isinstance(node, list):
+                  for value in node:
+                      walk(value)
+          walk(json.load(open(sys.argv[1])))
+          assert found, "the result states no certification"
+          for entry in found:
+              assert entry.get("status") == "kernel-checked", entry
+              print("LexLean's record:", json.dumps(entry, sort_keys=True))
+          PY
+          cp "$bundle/packages/rust-core/$UNIT_PACKAGE/src/lib.rs" "$GITHUB_WORKSPACE/projected/$UNIT_PACKAGE.rs"
+          cp "$bundle/result.json" "$GITHUB_WORKSPACE/projected/result.json"
+          sha256sum "$GITHUB_WORKSPACE/projected/"*
+          wc -l "$GITHUB_WORKSPACE/projected/$UNIT_PACKAGE.rs"
+          grep -n 'forbid(unsafe_code)' "$GITHUB_WORKSPACE/projected/$UNIT_PACKAGE.rs"
+          echo "--- the export"
+          grep -n -A12 'pub fn run' "$GITHUB_WORKSPACE/projected/$UNIT_PACKAGE.rs"
+      - name: Rust, by version
+        run: |
+          set -eu
+          curl -sSfL https://sh.rustup.rs -o rustup-init.sh
+          sh rustup-init.sh -y --profile minimal --default-toolchain "$RUST_VERSION" --target x86_64-unknown-none
+          "$HOME/.cargo/bin/rustc" --version
+          sudo apt-get install -y -q b3sum
+      # The model is written from the algorithm's public definition. Here the projected step is
+      # held to that definition, computed one bit at a time from the numbers in unit.toml.
+      - name: Every value by every byte, against the algorithm's definition
+        run: |
+          set -eu
+          . "$RUNNER_TEMP/unit.env"
+          mkdir work && cp "projected/$UNIT_PACKAGE.rs" work/
+          python3 units/kit/unit.py reference units "$UNIT" work/reference.rs
+          ( cd work && "$HOME/.cargo/bin/rustc" --edition 2021 -C opt-level=3 reference.rs -o reference && ./reference answers.bin )
+          echo "every answer of the step, by name: $(b3sum < work/answers.bin | cut -d' ' -f1)"
+          # A planted defect: the definition's polynomial changed by one bit. The same program
+          # must then fail; a test that cannot fail decides nothing.
+          mkdir defect && cp "projected/$UNIT_PACKAGE.rs" defect/
+          python3 units/kit/unit.py reference units "$UNIT" defect/reference.rs flip
+          ( cd defect && "$HOME/.cargo/bin/rustc" --edition 2021 -C opt-level=3 reference.rs -o reference )
+          if ( cd defect && ./reference answers.bin ) > defect.txt 2>&1; then
+            echo "the planted defect was not seen"; cat defect.txt; exit 1
+          fi
+          tail -2 defect.txt
+          echo "the planted defect was seen"
+      - name: The crate, compiled with nothing under it
+        run: |
+          set -eu
+          . "$RUNNER_TEMP/unit.env"
+          cat > work/bare.rs <<RS
+          #![no_std]
+          #[allow(dead_code, unused_attributes, unused_imports, clippy::all)]
+          #[path = "$UNIT_PACKAGE.rs"]
+          mod model;
+          #[panic_handler]
+          fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
+          RS
+          ( cd work && "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type lib --crate-name "$UNIT_PACKAGE" --emit obj \
+              --target x86_64-unknown-none -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0 bare.rs -o bare.o )
+          nm -u work/bare.o | tee undefined.txt
+          test ! -s undefined.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: projected-${{ matrix.unit }}
+          path: projected/
