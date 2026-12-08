@@ -33,7 +33,7 @@ definition{
   name: verdict,
   parameters: [present : Bool, address : Address],
   result: Int32,
-  body: (if present then (if (prim equal (project address family) (40 : UInt16) : Bool) then (if (prim equal (prim bit_and (project address flags) (254 : UInt8) : UInt8) (0 : UInt8) : Bool) then (0 : Int32) else (-22 : Int32)) else (-97 : Int32)) else (-14 : Int32)),
+  body: (if present then (if (prim equal (project address family) (40 : UInt16) : Bool) then (if (prim less_than (project address flags) (2 : UInt8) : Bool) then (0 : Int32) else (-22 : Int32)) else (-97 : Int32)) else (-14 : Int32)),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
@@ -63,7 +63,7 @@ definition{
   name: sameAddress,
   parameters: [address : Address, other : Address],
   result: Bool,
-  body: (if (prim equal (project address cid) (project other cid) : Bool) then (prim equal (project address port) (project other port) : Bool) else false),
+  body: (if (prim equal (project address cid) (project other cid) : Bool) then (if (prim equal (project address port) (project other port) : Bool) then true else false) else false),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
@@ -73,7 +73,7 @@ definition{
   name: castAdmits,
   parameters: [length : UInt64],
   result: Bool,
-  body: (if (prim less_than length (16 : UInt64) : Bool) then false else true),
+  body: (prim less_than (15 : UInt64) length : Bool),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
@@ -93,8 +93,8 @@ theorem{
   name: a_fresh_address_is_valid,
   parameters: [cidValue : UInt32, portValue : UInt32],
   statement: ((verdict true (fresh cidValue portValue)) = (0 : Int32)),
-  proof: simplify{definitions: [fresh, verdict]},
-  axioms: [Quot.sound, propext]
+  proof: linear_arithmetic{definitions: [fresh, verdict]},
+  axioms: [Classical.choice, Quot.sound, propext]
 }
 
 theorem{
@@ -156,7 +156,7 @@ theorem{
 theorem{
   name: a_short_length_is_refused,
   parameters: [length : UInt64, present : Bool, address : Address],
-  statement: (((prim less_than length (16 : UInt64) : Bool) = true) -> ((castVerdict length present address) = (-14 : Int32))),
+  statement: (((castAdmits length) = false) -> ((castVerdict length present address) = (-14 : Int32))),
   proof: linear_arithmetic{definitions: [castAdmits, castVerdict]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
@@ -165,8 +165,8 @@ theorem{
   name: an_absent_address_is_refused,
   parameters: [address : Address],
   statement: ((verdict false address) = (-14 : Int32)),
-  proof: simplify{definitions: [verdict]},
-  axioms: [Quot.sound, propext]
+  proof: linear_arithmetic{definitions: [verdict]},
+  axioms: [Classical.choice, Quot.sound, propext]
 }
 \end{semanticmodule}
 \end{lexlean}
