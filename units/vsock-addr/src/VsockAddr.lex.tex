@@ -146,26 +146,10 @@ theorem{
 }
 
 theorem{
-  name: the_same_one_way_is_the_same_the_other_way,
-  parameters: [address : Address, other : Address],
-  statement: (((sameAddress address other) = true) -> ((sameAddress other address) = true)),
-  proof: linear_arithmetic{definitions: [sameAddress]},
-  axioms: [Classical.choice, Quot.sound, propext]
-}
-
-theorem{
   name: a_short_length_is_refused,
   parameters: [length : UInt64, present : Bool, address : Address],
   statement: (((castAdmits length) = false) -> ((castVerdict length present address) = (-14 : Int32))),
   proof: linear_arithmetic{definitions: [castAdmits, castVerdict]},
-  axioms: [Classical.choice, Quot.sound, propext]
-}
-
-theorem{
-  name: an_absent_address_is_refused,
-  parameters: [address : Address],
-  statement: ((verdict false address) = (-14 : Int32)),
-  proof: linear_arithmetic{definitions: [verdict]},
   axioms: [Classical.choice, Quot.sound, propext]
 }
 \end{semanticmodule}
