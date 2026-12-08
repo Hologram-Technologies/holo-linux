@@ -44,28 +44,275 @@ definition{
 }
 
 definition{
-  name: smear,
-  parameters: [low : UInt16],
+  name: entry,
+  parameters: [index : UInt16],
   result: UInt16,
-  body: (prim bit_and (prim bit_xor low (left low (4 : UInt32)) : UInt16) (255 : UInt16) : UInt16),
+  body: (if (prim equal index (0 : UInt16) : Bool) then (0 : UInt16) else
+    (if (prim equal index (1 : UInt16) : Bool) then (4489 : UInt16) else
+    (if (prim equal index (2 : UInt16) : Bool) then (8978 : UInt16) else
+    (if (prim equal index (3 : UInt16) : Bool) then (12955 : UInt16) else
+    (if (prim equal index (4 : UInt16) : Bool) then (17956 : UInt16) else
+    (if (prim equal index (5 : UInt16) : Bool) then (22445 : UInt16) else
+    (if (prim equal index (6 : UInt16) : Bool) then (25910 : UInt16) else
+    (if (prim equal index (7 : UInt16) : Bool) then (29887 : UInt16) else
+    (if (prim equal index (8 : UInt16) : Bool) then (35912 : UInt16) else
+    (if (prim equal index (9 : UInt16) : Bool) then (40385 : UInt16) else
+    (if (prim equal index (10 : UInt16) : Bool) then (44890 : UInt16) else
+    (if (prim equal index (11 : UInt16) : Bool) then (48851 : UInt16) else
+    (if (prim equal index (12 : UInt16) : Bool) then (51820 : UInt16) else
+    (if (prim equal index (13 : UInt16) : Bool) then (56293 : UInt16) else
+    (if (prim equal index (14 : UInt16) : Bool) then (59774 : UInt16) else
+    (if (prim equal index (15 : UInt16) : Bool) then (63735 : UInt16) else
+    (if (prim equal index (16 : UInt16) : Bool) then (4225 : UInt16) else
+    (if (prim equal index (17 : UInt16) : Bool) then (264 : UInt16) else
+    (if (prim equal index (18 : UInt16) : Bool) then (13203 : UInt16) else
+    (if (prim equal index (19 : UInt16) : Bool) then (8730 : UInt16) else
+    (if (prim equal index (20 : UInt16) : Bool) then (22181 : UInt16) else
+    (if (prim equal index (21 : UInt16) : Bool) then (18220 : UInt16) else
+    (if (prim equal index (22 : UInt16) : Bool) then (30135 : UInt16) else
+    (if (prim equal index (23 : UInt16) : Bool) then (25662 : UInt16) else
+    (if (prim equal index (24 : UInt16) : Bool) then (40137 : UInt16) else
+    (if (prim equal index (25 : UInt16) : Bool) then (36160 : UInt16) else
+    (if (prim equal index (26 : UInt16) : Bool) then (49115 : UInt16) else
+    (if (prim equal index (27 : UInt16) : Bool) then (44626 : UInt16) else
+    (if (prim equal index (28 : UInt16) : Bool) then (56045 : UInt16) else
+    (if (prim equal index (29 : UInt16) : Bool) then (52068 : UInt16) else
+    (if (prim equal index (30 : UInt16) : Bool) then (63999 : UInt16) else
+    (if (prim equal index (31 : UInt16) : Bool) then (59510 : UInt16) else
+    (if (prim equal index (32 : UInt16) : Bool) then (8450 : UInt16) else
+    (if (prim equal index (33 : UInt16) : Bool) then (12427 : UInt16) else
+    (if (prim equal index (34 : UInt16) : Bool) then (528 : UInt16) else
+    (if (prim equal index (35 : UInt16) : Bool) then (5017 : UInt16) else
+    (if (prim equal index (36 : UInt16) : Bool) then (26406 : UInt16) else
+    (if (prim equal index (37 : UInt16) : Bool) then (30383 : UInt16) else
+    (if (prim equal index (38 : UInt16) : Bool) then (17460 : UInt16) else
+    (if (prim equal index (39 : UInt16) : Bool) then (21949 : UInt16) else
+    (if (prim equal index (40 : UInt16) : Bool) then (44362 : UInt16) else
+    (if (prim equal index (41 : UInt16) : Bool) then (48323 : UInt16) else
+    (if (prim equal index (42 : UInt16) : Bool) then (36440 : UInt16) else
+    (if (prim equal index (43 : UInt16) : Bool) then (40913 : UInt16) else
+    (if (prim equal index (44 : UInt16) : Bool) then (60270 : UInt16) else
+    (if (prim equal index (45 : UInt16) : Bool) then (64231 : UInt16) else
+    (if (prim equal index (46 : UInt16) : Bool) then (51324 : UInt16) else
+    (if (prim equal index (47 : UInt16) : Bool) then (55797 : UInt16) else
+    (if (prim equal index (48 : UInt16) : Bool) then (12675 : UInt16) else
+    (if (prim equal index (49 : UInt16) : Bool) then (8202 : UInt16) else
+    (if (prim equal index (50 : UInt16) : Bool) then (4753 : UInt16) else
+    (if (prim equal index (51 : UInt16) : Bool) then (792 : UInt16) else
+    (if (prim equal index (52 : UInt16) : Bool) then (30631 : UInt16) else
+    (if (prim equal index (53 : UInt16) : Bool) then (26158 : UInt16) else
+    (if (prim equal index (54 : UInt16) : Bool) then (21685 : UInt16) else
+    (if (prim equal index (55 : UInt16) : Bool) then (17724 : UInt16) else
+    (if (prim equal index (56 : UInt16) : Bool) then (48587 : UInt16) else
+    (if (prim equal index (57 : UInt16) : Bool) then (44098 : UInt16) else
+    (if (prim equal index (58 : UInt16) : Bool) then (40665 : UInt16) else
+    (if (prim equal index (59 : UInt16) : Bool) then (36688 : UInt16) else
+    (if (prim equal index (60 : UInt16) : Bool) then (64495 : UInt16) else
+    (if (prim equal index (61 : UInt16) : Bool) then (60006 : UInt16) else
+    (if (prim equal index (62 : UInt16) : Bool) then (55549 : UInt16) else
+    (if (prim equal index (63 : UInt16) : Bool) then (51572 : UInt16) else
+    (if (prim equal index (64 : UInt16) : Bool) then (16900 : UInt16) else
+    (if (prim equal index (65 : UInt16) : Bool) then (21389 : UInt16) else
+    (if (prim equal index (66 : UInt16) : Bool) then (24854 : UInt16) else
+    (if (prim equal index (67 : UInt16) : Bool) then (28831 : UInt16) else
+    (if (prim equal index (68 : UInt16) : Bool) then (1056 : UInt16) else
+    (if (prim equal index (69 : UInt16) : Bool) then (5545 : UInt16) else
+    (if (prim equal index (70 : UInt16) : Bool) then (10034 : UInt16) else
+    (if (prim equal index (71 : UInt16) : Bool) then (14011 : UInt16) else
+    (if (prim equal index (72 : UInt16) : Bool) then (52812 : UInt16) else
+    (if (prim equal index (73 : UInt16) : Bool) then (57285 : UInt16) else
+    (if (prim equal index (74 : UInt16) : Bool) then (60766 : UInt16) else
+    (if (prim equal index (75 : UInt16) : Bool) then (64727 : UInt16) else
+    (if (prim equal index (76 : UInt16) : Bool) then (34920 : UInt16) else
+    (if (prim equal index (77 : UInt16) : Bool) then (39393 : UInt16) else
+    (if (prim equal index (78 : UInt16) : Bool) then (43898 : UInt16) else
+    (if (prim equal index (79 : UInt16) : Bool) then (47859 : UInt16) else
+    (if (prim equal index (80 : UInt16) : Bool) then (21125 : UInt16) else
+    (if (prim equal index (81 : UInt16) : Bool) then (17164 : UInt16) else
+    (if (prim equal index (82 : UInt16) : Bool) then (29079 : UInt16) else
+    (if (prim equal index (83 : UInt16) : Bool) then (24606 : UInt16) else
+    (if (prim equal index (84 : UInt16) : Bool) then (5281 : UInt16) else
+    (if (prim equal index (85 : UInt16) : Bool) then (1320 : UInt16) else
+    (if (prim equal index (86 : UInt16) : Bool) then (14259 : UInt16) else
+    (if (prim equal index (87 : UInt16) : Bool) then (9786 : UInt16) else
+    (if (prim equal index (88 : UInt16) : Bool) then (57037 : UInt16) else
+    (if (prim equal index (89 : UInt16) : Bool) then (53060 : UInt16) else
+    (if (prim equal index (90 : UInt16) : Bool) then (64991 : UInt16) else
+    (if (prim equal index (91 : UInt16) : Bool) then (60502 : UInt16) else
+    (if (prim equal index (92 : UInt16) : Bool) then (39145 : UInt16) else
+    (if (prim equal index (93 : UInt16) : Bool) then (35168 : UInt16) else
+    (if (prim equal index (94 : UInt16) : Bool) then (48123 : UInt16) else
+    (if (prim equal index (95 : UInt16) : Bool) then (43634 : UInt16) else
+    (if (prim equal index (96 : UInt16) : Bool) then (25350 : UInt16) else
+    (if (prim equal index (97 : UInt16) : Bool) then (29327 : UInt16) else
+    (if (prim equal index (98 : UInt16) : Bool) then (16404 : UInt16) else
+    (if (prim equal index (99 : UInt16) : Bool) then (20893 : UInt16) else
+    (if (prim equal index (100 : UInt16) : Bool) then (9506 : UInt16) else
+    (if (prim equal index (101 : UInt16) : Bool) then (13483 : UInt16) else
+    (if (prim equal index (102 : UInt16) : Bool) then (1584 : UInt16) else
+    (if (prim equal index (103 : UInt16) : Bool) then (6073 : UInt16) else
+    (if (prim equal index (104 : UInt16) : Bool) then (61262 : UInt16) else
+    (if (prim equal index (105 : UInt16) : Bool) then (65223 : UInt16) else
+    (if (prim equal index (106 : UInt16) : Bool) then (52316 : UInt16) else
+    (if (prim equal index (107 : UInt16) : Bool) then (56789 : UInt16) else
+    (if (prim equal index (108 : UInt16) : Bool) then (43370 : UInt16) else
+    (if (prim equal index (109 : UInt16) : Bool) then (47331 : UInt16) else
+    (if (prim equal index (110 : UInt16) : Bool) then (35448 : UInt16) else
+    (if (prim equal index (111 : UInt16) : Bool) then (39921 : UInt16) else
+    (if (prim equal index (112 : UInt16) : Bool) then (29575 : UInt16) else
+    (if (prim equal index (113 : UInt16) : Bool) then (25102 : UInt16) else
+    (if (prim equal index (114 : UInt16) : Bool) then (20629 : UInt16) else
+    (if (prim equal index (115 : UInt16) : Bool) then (16668 : UInt16) else
+    (if (prim equal index (116 : UInt16) : Bool) then (13731 : UInt16) else
+    (if (prim equal index (117 : UInt16) : Bool) then (9258 : UInt16) else
+    (if (prim equal index (118 : UInt16) : Bool) then (5809 : UInt16) else
+    (if (prim equal index (119 : UInt16) : Bool) then (1848 : UInt16) else
+    (if (prim equal index (120 : UInt16) : Bool) then (65487 : UInt16) else
+    (if (prim equal index (121 : UInt16) : Bool) then (60998 : UInt16) else
+    (if (prim equal index (122 : UInt16) : Bool) then (56541 : UInt16) else
+    (if (prim equal index (123 : UInt16) : Bool) then (52564 : UInt16) else
+    (if (prim equal index (124 : UInt16) : Bool) then (47595 : UInt16) else
+    (if (prim equal index (125 : UInt16) : Bool) then (43106 : UInt16) else
+    (if (prim equal index (126 : UInt16) : Bool) then (39673 : UInt16) else
+    (if (prim equal index (127 : UInt16) : Bool) then (35696 : UInt16) else
+    (if (prim equal index (128 : UInt16) : Bool) then (33800 : UInt16) else
+    (if (prim equal index (129 : UInt16) : Bool) then (38273 : UInt16) else
+    (if (prim equal index (130 : UInt16) : Bool) then (42778 : UInt16) else
+    (if (prim equal index (131 : UInt16) : Bool) then (46739 : UInt16) else
+    (if (prim equal index (132 : UInt16) : Bool) then (49708 : UInt16) else
+    (if (prim equal index (133 : UInt16) : Bool) then (54181 : UInt16) else
+    (if (prim equal index (134 : UInt16) : Bool) then (57662 : UInt16) else
+    (if (prim equal index (135 : UInt16) : Bool) then (61623 : UInt16) else
+    (if (prim equal index (136 : UInt16) : Bool) then (2112 : UInt16) else
+    (if (prim equal index (137 : UInt16) : Bool) then (6601 : UInt16) else
+    (if (prim equal index (138 : UInt16) : Bool) then (11090 : UInt16) else
+    (if (prim equal index (139 : UInt16) : Bool) then (15067 : UInt16) else
+    (if (prim equal index (140 : UInt16) : Bool) then (20068 : UInt16) else
+    (if (prim equal index (141 : UInt16) : Bool) then (24557 : UInt16) else
+    (if (prim equal index (142 : UInt16) : Bool) then (28022 : UInt16) else
+    (if (prim equal index (143 : UInt16) : Bool) then (31999 : UInt16) else
+    (if (prim equal index (144 : UInt16) : Bool) then (38025 : UInt16) else
+    (if (prim equal index (145 : UInt16) : Bool) then (34048 : UInt16) else
+    (if (prim equal index (146 : UInt16) : Bool) then (47003 : UInt16) else
+    (if (prim equal index (147 : UInt16) : Bool) then (42514 : UInt16) else
+    (if (prim equal index (148 : UInt16) : Bool) then (53933 : UInt16) else
+    (if (prim equal index (149 : UInt16) : Bool) then (49956 : UInt16) else
+    (if (prim equal index (150 : UInt16) : Bool) then (61887 : UInt16) else
+    (if (prim equal index (151 : UInt16) : Bool) then (57398 : UInt16) else
+    (if (prim equal index (152 : UInt16) : Bool) then (6337 : UInt16) else
+    (if (prim equal index (153 : UInt16) : Bool) then (2376 : UInt16) else
+    (if (prim equal index (154 : UInt16) : Bool) then (15315 : UInt16) else
+    (if (prim equal index (155 : UInt16) : Bool) then (10842 : UInt16) else
+    (if (prim equal index (156 : UInt16) : Bool) then (24293 : UInt16) else
+    (if (prim equal index (157 : UInt16) : Bool) then (20332 : UInt16) else
+    (if (prim equal index (158 : UInt16) : Bool) then (32247 : UInt16) else
+    (if (prim equal index (159 : UInt16) : Bool) then (27774 : UInt16) else
+    (if (prim equal index (160 : UInt16) : Bool) then (42250 : UInt16) else
+    (if (prim equal index (161 : UInt16) : Bool) then (46211 : UInt16) else
+    (if (prim equal index (162 : UInt16) : Bool) then (34328 : UInt16) else
+    (if (prim equal index (163 : UInt16) : Bool) then (38801 : UInt16) else
+    (if (prim equal index (164 : UInt16) : Bool) then (58158 : UInt16) else
+    (if (prim equal index (165 : UInt16) : Bool) then (62119 : UInt16) else
+    (if (prim equal index (166 : UInt16) : Bool) then (49212 : UInt16) else
+    (if (prim equal index (167 : UInt16) : Bool) then (53685 : UInt16) else
+    (if (prim equal index (168 : UInt16) : Bool) then (10562 : UInt16) else
+    (if (prim equal index (169 : UInt16) : Bool) then (14539 : UInt16) else
+    (if (prim equal index (170 : UInt16) : Bool) then (2640 : UInt16) else
+    (if (prim equal index (171 : UInt16) : Bool) then (7129 : UInt16) else
+    (if (prim equal index (172 : UInt16) : Bool) then (28518 : UInt16) else
+    (if (prim equal index (173 : UInt16) : Bool) then (32495 : UInt16) else
+    (if (prim equal index (174 : UInt16) : Bool) then (19572 : UInt16) else
+    (if (prim equal index (175 : UInt16) : Bool) then (24061 : UInt16) else
+    (if (prim equal index (176 : UInt16) : Bool) then (46475 : UInt16) else
+    (if (prim equal index (177 : UInt16) : Bool) then (41986 : UInt16) else
+    (if (prim equal index (178 : UInt16) : Bool) then (38553 : UInt16) else
+    (if (prim equal index (179 : UInt16) : Bool) then (34576 : UInt16) else
+    (if (prim equal index (180 : UInt16) : Bool) then (62383 : UInt16) else
+    (if (prim equal index (181 : UInt16) : Bool) then (57894 : UInt16) else
+    (if (prim equal index (182 : UInt16) : Bool) then (53437 : UInt16) else
+    (if (prim equal index (183 : UInt16) : Bool) then (49460 : UInt16) else
+    (if (prim equal index (184 : UInt16) : Bool) then (14787 : UInt16) else
+    (if (prim equal index (185 : UInt16) : Bool) then (10314 : UInt16) else
+    (if (prim equal index (186 : UInt16) : Bool) then (6865 : UInt16) else
+    (if (prim equal index (187 : UInt16) : Bool) then (2904 : UInt16) else
+    (if (prim equal index (188 : UInt16) : Bool) then (32743 : UInt16) else
+    (if (prim equal index (189 : UInt16) : Bool) then (28270 : UInt16) else
+    (if (prim equal index (190 : UInt16) : Bool) then (23797 : UInt16) else
+    (if (prim equal index (191 : UInt16) : Bool) then (19836 : UInt16) else
+    (if (prim equal index (192 : UInt16) : Bool) then (50700 : UInt16) else
+    (if (prim equal index (193 : UInt16) : Bool) then (55173 : UInt16) else
+    (if (prim equal index (194 : UInt16) : Bool) then (58654 : UInt16) else
+    (if (prim equal index (195 : UInt16) : Bool) then (62615 : UInt16) else
+    (if (prim equal index (196 : UInt16) : Bool) then (32808 : UInt16) else
+    (if (prim equal index (197 : UInt16) : Bool) then (37281 : UInt16) else
+    (if (prim equal index (198 : UInt16) : Bool) then (41786 : UInt16) else
+    (if (prim equal index (199 : UInt16) : Bool) then (45747 : UInt16) else
+    (if (prim equal index (200 : UInt16) : Bool) then (19012 : UInt16) else
+    (if (prim equal index (201 : UInt16) : Bool) then (23501 : UInt16) else
+    (if (prim equal index (202 : UInt16) : Bool) then (26966 : UInt16) else
+    (if (prim equal index (203 : UInt16) : Bool) then (30943 : UInt16) else
+    (if (prim equal index (204 : UInt16) : Bool) then (3168 : UInt16) else
+    (if (prim equal index (205 : UInt16) : Bool) then (7657 : UInt16) else
+    (if (prim equal index (206 : UInt16) : Bool) then (12146 : UInt16) else
+    (if (prim equal index (207 : UInt16) : Bool) then (16123 : UInt16) else
+    (if (prim equal index (208 : UInt16) : Bool) then (54925 : UInt16) else
+    (if (prim equal index (209 : UInt16) : Bool) then (50948 : UInt16) else
+    (if (prim equal index (210 : UInt16) : Bool) then (62879 : UInt16) else
+    (if (prim equal index (211 : UInt16) : Bool) then (58390 : UInt16) else
+    (if (prim equal index (212 : UInt16) : Bool) then (37033 : UInt16) else
+    (if (prim equal index (213 : UInt16) : Bool) then (33056 : UInt16) else
+    (if (prim equal index (214 : UInt16) : Bool) then (46011 : UInt16) else
+    (if (prim equal index (215 : UInt16) : Bool) then (41522 : UInt16) else
+    (if (prim equal index (216 : UInt16) : Bool) then (23237 : UInt16) else
+    (if (prim equal index (217 : UInt16) : Bool) then (19276 : UInt16) else
+    (if (prim equal index (218 : UInt16) : Bool) then (31191 : UInt16) else
+    (if (prim equal index (219 : UInt16) : Bool) then (26718 : UInt16) else
+    (if (prim equal index (220 : UInt16) : Bool) then (7393 : UInt16) else
+    (if (prim equal index (221 : UInt16) : Bool) then (3432 : UInt16) else
+    (if (prim equal index (222 : UInt16) : Bool) then (16371 : UInt16) else
+    (if (prim equal index (223 : UInt16) : Bool) then (11898 : UInt16) else
+    (if (prim equal index (224 : UInt16) : Bool) then (59150 : UInt16) else
+    (if (prim equal index (225 : UInt16) : Bool) then (63111 : UInt16) else
+    (if (prim equal index (226 : UInt16) : Bool) then (50204 : UInt16) else
+    (if (prim equal index (227 : UInt16) : Bool) then (54677 : UInt16) else
+    (if (prim equal index (228 : UInt16) : Bool) then (41258 : UInt16) else
+    (if (prim equal index (229 : UInt16) : Bool) then (45219 : UInt16) else
+    (if (prim equal index (230 : UInt16) : Bool) then (33336 : UInt16) else
+    (if (prim equal index (231 : UInt16) : Bool) then (37809 : UInt16) else
+    (if (prim equal index (232 : UInt16) : Bool) then (27462 : UInt16) else
+    (if (prim equal index (233 : UInt16) : Bool) then (31439 : UInt16) else
+    (if (prim equal index (234 : UInt16) : Bool) then (18516 : UInt16) else
+    (if (prim equal index (235 : UInt16) : Bool) then (23005 : UInt16) else
+    (if (prim equal index (236 : UInt16) : Bool) then (11618 : UInt16) else
+    (if (prim equal index (237 : UInt16) : Bool) then (15595 : UInt16) else
+    (if (prim equal index (238 : UInt16) : Bool) then (3696 : UInt16) else
+    (if (prim equal index (239 : UInt16) : Bool) then (8185 : UInt16) else
+    (if (prim equal index (240 : UInt16) : Bool) then (63375 : UInt16) else
+    (if (prim equal index (241 : UInt16) : Bool) then (58886 : UInt16) else
+    (if (prim equal index (242 : UInt16) : Bool) then (54429 : UInt16) else
+    (if (prim equal index (243 : UInt16) : Bool) then (50452 : UInt16) else
+    (if (prim equal index (244 : UInt16) : Bool) then (45483 : UInt16) else
+    (if (prim equal index (245 : UInt16) : Bool) then (40994 : UInt16) else
+    (if (prim equal index (246 : UInt16) : Bool) then (37561 : UInt16) else
+    (if (prim equal index (247 : UInt16) : Bool) then (33584 : UInt16) else
+    (if (prim equal index (248 : UInt16) : Bool) then (31687 : UInt16) else
+    (if (prim equal index (249 : UInt16) : Bool) then (27214 : UInt16) else
+    (if (prim equal index (250 : UInt16) : Bool) then (22741 : UInt16) else
+    (if (prim equal index (251 : UInt16) : Bool) then (18780 : UInt16) else
+    (if (prim equal index (252 : UInt16) : Bool) then (15843 : UInt16) else
+    (if (prim equal index (253 : UInt16) : Bool) then (11370 : UInt16) else
+    (if (prim equal index (254 : UInt16) : Bool) then (7921 : UInt16) else
+    (if (prim equal index (255 : UInt16) : Bool) then (3960 : UInt16) else
+    (0 : UInt16))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
   axioms: [Quot.sound, propext],
   executable: true
 }
 
 definition{
-  name: place,
-  parameters: [nibbles : UInt16],
-  result: UInt16,
-  body: (prim bit_xor (prim bit_xor (left nibbles (8 : UInt32)) (left nibbles (3 : UInt32)) : UInt16) (right nibbles (4 : UInt32)) : UInt16),
-  axioms: [Quot.sound, propext],
-  executable: true
-}
-
-definition{
-  name: closedStep,
+  name: tableStep,
   parameters: [mixed : UInt16],
   result: UInt16,
-  body: (prim bit_xor (right mixed (8 : UInt32)) (place (smear (prim bit_and mixed (255 : UInt16) : UInt16))) : UInt16),
+  body: (prim bit_xor (right mixed (8 : UInt32)) (entry (prim bit_and mixed (255 : UInt16) : UInt16)) : UInt16),
   axioms: [Quot.sound, propext],
   executable: true
 }
@@ -74,7 +321,7 @@ definition{
   name: byteStep,
   parameters: [crc : UInt16, byte : UInt16],
   result: UInt16,
-  body: (closedStep (prim bit_xor crc byte : UInt16)),
+  body: (tableStep (prim bit_xor crc byte : UInt16)),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
@@ -96,13 +343,13 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => true
-    | Nat.succ rest => (if (prim equal (closedStep mixed) (bitwiseStep mixed) : Bool) then (agreesFrom rest (next mixed)) else false)),
+    | Nat.succ rest => (if (prim equal (tableStep mixed) (bitwiseStep mixed) : Bool) then (agreesFrom rest (next mixed)) else false)),
   recursive_argument: fuel,
   axioms: [Quot.sound, propext]
 }
 
 theorem{
-  name: closed_form_is_bitwise_on_a_byte,
+  name: table_is_bitwise_on_a_byte,
   parameters: [],
   statement: ((agreesFrom 256 (0 : UInt16)) = true),
   proof: decide{},
