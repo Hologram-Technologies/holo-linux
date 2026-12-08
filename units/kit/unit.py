@@ -265,6 +265,9 @@ HALF_MD4 = """//! Holds the @NAME@ unit's projected transform to the half-MD4 tr
 //! rounds of eight steps with MD4's selection, majority and parity functions and its two round
 //! constants, the state added to what it was. This program computes it with 32-bit arithmetic,
 //! and compares it with the model LexLean projected, on inputs from one stated sequence.
+//! The model's other transform is the Tiny Encryption Algorithm's mixing (Wheeler and Needham,
+//! 1994) used as a hash: 16 rounds over two words of state, four words of input as the key, the
+//! state added to what it was. It is written again here too and compared on the same inputs.
 //! It writes every answer of the model to the file named first, low byte first.
 use std::io::Write;
 
@@ -314,6 +317,16 @@ fn defined(state: [u32; 4], input: [u32; 8]) -> [u32; 4] {
     [0, 1, 2, 3].map(|i| state[i].wrapping_add(s[i]))
 }
 
+fn defined_other(state: [u32; 4], key: [u32; 8]) -> [u32; 2] {
+    let (mut b0, mut b1, mut sum) = (state[0], state[1], 0u32);
+    for _ in 0..16 {
+        sum = sum.wrapping_add(0x9E37_79B9);
+        b0 = b0.wrapping_add((b1 << 4).wrapping_add(key[0]) ^ b1.wrapping_add(sum) ^ (b1 >> 5).wrapping_add(key[1]));
+        b1 = b1.wrapping_add((b0 << 4).wrapping_add(key[2]) ^ b0.wrapping_add(sum) ^ (b0 >> 5).wrapping_add(key[3]));
+    }
+    [state[0].wrapping_add(b0), state[1].wrapping_add(b1)]
+}
+
 fn pack(upper: u32, lower: u32) -> u64 {
     (u64::from(upper) << 32) | u64::from(lower)
 }
@@ -348,9 +361,18 @@ fn main() {
             }
             differ += 1;
         }
+        let other = model::run(2, ab, cd, w[0], w[1], w[2], w[3]).answer();
+        let want_other = defined_other(state, input);
+        if other != pack(want_other[0], want_other[1]) {
+            if differ < 5 {
+                println!("differs: case {case}: the model's other transform {other:#x}, written again {want_other:x?}");
+            }
+            differ += 1;
+        }
         compared += 1;
         written.extend_from_slice(&first.to_le_bytes());
         written.extend_from_slice(&second.to_le_bytes());
+        written.extend_from_slice(&other.to_le_bytes());
     }
     println!("transforms compared: {compared}; differing: {differ}");
     std::fs::File::create(&answers).expect("the answers' file").write_all(&written).expect("written");
