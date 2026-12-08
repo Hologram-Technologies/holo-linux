@@ -326,9 +326,9 @@ definition{
 
 definition{
   name: teaMix,
-  parameters: [x : UInt64, first : UInt64, second : UInt64, sum : UInt64],
+  parameters: [x : UInt64, early : UInt64, late : UInt64, total : UInt64],
   result: UInt64,
-  body: (prim bit_xor (prim bit_xor (add (low (left x (4 : UInt32))) first) (add x sum) : UInt64) (add (right x (5 : UInt32)) second) : UInt64),
+  body: (prim bit_xor (prim bit_xor (add (low (left x (4 : UInt32))) early) (add x total) : UInt64) (add (right x (5 : UInt32)) late) : UInt64),
   axioms: [Quot.sound, propext],
   executable: true
 }
