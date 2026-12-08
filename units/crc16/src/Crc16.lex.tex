@@ -189,14 +189,22 @@ theorem{
 }
 
 theorem{
+  name: forms_agree_on_every_value,
+  parameters: [mixed : UInt16],
+  statement: ((parityStep mixed) = (bitwiseStep mixed)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
   name: forms_agree_over_a_buffer,
-  parameters: [bytes : (List UInt16), crc : UInt16, agree : (forall (mixed : UInt16), ((parityStep mixed) = (bitwiseStep mixed)))],
+  parameters: [bytes : (List UInt16), crc : UInt16],
   statement: ((over bytes crc) = (bitwiseOver bytes crc)),
   proof: induction{
     branches: [
       {proof: simplify{definitions: [bitwiseOver, over]}, binders: [], constructor: nil},
       {
-        proof: simplify{definitions: [agree, bitwiseOver, byteStep, hypothesis, over]},
+        proof: simplify{definitions: [bitwiseOver, byteStep, forms_agree_on_every_value, hypothesis, over]},
         binders: [byte, rest, hypothesis],
         constructor: cons
       }
