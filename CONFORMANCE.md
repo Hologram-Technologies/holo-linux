@@ -40,7 +40,7 @@ The three honesty levels (R2):
 
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
-| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory, a 9-byte record question, the 17-byte machine question, a crc16 question of at least 3 bytes, a 2-byte configuration question naming an option by its number from 1, a 389-byte lockstep question, a 5-byte unit question or a 4-byte register question, each of levels 0 to 5 | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Profile.accepts_exactly`, `Proofs.Profile.zero_invalid`, `Proofs.Record.accepts_exactly`, `Proofs.Machine.accepts_exactly`, `Proofs.Crc16.accepts_exactly`, `Proofs.Config.accepts_exactly`, `Proofs.Lockstep.accepts_exactly`, `Proofs.Swap.choice_accepts_exactly`, `Proofs.Swap.move_accepts_exactly`, refuses with `invalid request` |
+| `KW-01` | `build` | The kernel answers invalid request to a request that is not a 33-byte RAM question, a 14-byte page question, a 9-byte CPUID question, a catalog question of 2 bytes plus 40 per entry, a 5-byte profile question with nonzero cores and memory, a 9-byte record question, the 17-byte machine question, a crc16 question of at least 3 bytes, a configuration question of 2 bytes naming an x86-64 option by its number from 1 or of 3 bytes naming an option and its architecture (1 for x86-64, 2 for arm64), a 389-byte lockstep question, a 5-byte unit question or a 4-byte register question, each of levels 0 to 5 | `Proofs.Ram.accepts_exactly`, `Proofs.Paging.accepts_exactly`, `Proofs.Cpu.accepts_exactly`, `Proofs.Catalog.shape_exactly`, `Proofs.Profile.accepts_exactly`, `Proofs.Profile.zero_invalid`, `Proofs.Record.accepts_exactly`, `Proofs.Machine.accepts_exactly`, `Proofs.Crc16.accepts_exactly`, `Proofs.Config.accepts_exactly`, `Proofs.Config.accepts_exactly_on_x86_64`, `Proofs.Config.accepts_exactly_on_arm64`, `Proofs.Config.accepts_nothing_else`, `Proofs.Lockstep.accepts_exactly`, `Proofs.Swap.choice_accepts_exactly`, `Proofs.Swap.move_accepts_exactly`, refuses with `invalid request` |
 
 ## machine
 
@@ -101,6 +101,11 @@ The three honesty levels (R2):
 | `KG-03` | `build` | Units can be loaded, unloaded and patched while the kernel runs | `Proofs.Config.units_can_be_swapped` |
 | `KG-04` | `build` | Every option the configuration holds is stated as y, m or n, and nothing is stated past the last | `Proofs.Config.every_option_is_stated` |
 | `KG-05` | `build` | Every option a Kubernetes node's check names, and the cpusets' many-processor kernel, is built in or a module | `Proofs.Config.a_node_has_what_it_checks` |
+| `KG-06` | `build` | On arm64, each of the 17 units the machine loads is built as a module | `Proofs.Config.every_unit_is_a_module_on_arm64` |
+| `KG-07` | `build` | On arm64, every option the configuration holds is stated as y, m or n, and nothing is stated past the last | `Proofs.Config.every_option_is_stated_on_arm64` |
+| `KG-08` | `build` | The arm64 kernel has built in what a virtual arm64 machine needs: a PL011 console, GICv2 and GICv3, PSCI, the architected timer, a generic PCI host and virtio over PCI | `Proofs.Config.arm64_machine_is_built_in` |
+| `KG-09` | `build` | On arm64, units can be loaded and unloaded while the kernel runs, and are not live-patched, which arm64 does not offer at v6.12 | `Proofs.Config.arm64_units_can_be_reloaded` |
+| `KG-10` | `build` | The arm64 kernel is not the lockstep kernel: arm64 at v6.12 always has many processors, so it never preempts kernel code and is placed at a fixed address but is not sequential | `Proofs.Config.arm64_is_not_the_lockstep_kernel` |
 
 ## lockstep
 
