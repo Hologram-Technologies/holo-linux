@@ -190,8 +190,8 @@ theorem{
 
 theorem{
   name: forms_agree_on_every_value,
-  parameters: [mixed : UInt16],
-  statement: ((parityStep mixed) = (bitwiseStep mixed)),
+  parameters: [],
+  statement: (forall (mixed : UInt16), ((parityStep mixed) = (bitwiseStep mixed))),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
