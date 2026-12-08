@@ -129,10 +129,31 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
+definition{
+  name: nextBlock,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (match (prim checked_add value (4096 : UInt16) : (Option UInt16))
+    | Option.none => value
+    | Option.some more => more),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: agreesInBlocks,
+  parameters: [blocks : Nat, start : UInt16],
+  result: Bool,
+  body: (match blocks
+    | Nat.zero => true
+    | Nat.succ rest => (if (agreesFrom 4096 start) then (agreesInBlocks rest (nextBlock start)) else false)),
+  recursive_argument: blocks,
+  axioms: [Quot.sound, propext]
+}
+
 theorem{
   name: parity_form_is_bitwise_on_every_value,
   parameters: [],
-  statement: ((agreesFrom 65536 (0 : UInt16)) = true),
+  statement: ((agreesInBlocks 16 (0 : UInt16)) = true),
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
