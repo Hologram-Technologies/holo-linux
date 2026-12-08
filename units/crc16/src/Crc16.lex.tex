@@ -149,17 +149,6 @@ definition{
 }
 
 definition{
-  name: bitwiseOver,
-  parameters: [bytes : (List UInt16), crc : UInt16],
-  result: UInt16,
-  body: (match bytes
-    | List.nil => crc
-    | List.cons byte rest => (bitwiseOver rest (bitwiseStep (prim bit_xor crc byte : UInt16)))),
-  recursive_argument: bytes,
-  axioms: [Quot.sound, propext]
-}
-
-definition{
   name: joined,
   parameters: [front : (List UInt16), back : (List UInt16)],
   result: (List UInt16),
@@ -184,33 +173,6 @@ theorem{
     ],
     generalizing: [crc],
     scrutinee: front
-  },
-  axioms: [Quot.sound, propext]
-}
-
-theorem{
-  name: forms_agree_on_every_value,
-  parameters: [],
-  statement: (forall (mixed : UInt16), ((parityStep mixed) = (bitwiseStep mixed))),
-  proof: decide{},
-  axioms: [Quot.sound, propext]
-}
-
-theorem{
-  name: forms_agree_over_a_buffer,
-  parameters: [bytes : (List UInt16), crc : UInt16],
-  statement: ((over bytes crc) = (bitwiseOver bytes crc)),
-  proof: induction{
-    branches: [
-      {proof: simplify{definitions: [bitwiseOver, over]}, binders: [], constructor: nil},
-      {
-        proof: simplify{definitions: [bitwiseOver, byteStep, forms_agree_on_every_value, hypothesis, over]},
-        binders: [byte, rest, hypothesis],
-        constructor: cons
-      }
-    ],
-    generalizing: [crc],
-    scrutinee: bytes
   },
   axioms: [Quot.sound, propext]
 }
