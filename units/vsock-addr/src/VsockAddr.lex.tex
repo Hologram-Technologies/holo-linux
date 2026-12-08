@@ -24,7 +24,7 @@ definition{
   parameters: [cidValue : UInt32, portValue : UInt32],
   result: Address,
   body: (record Address {family := (40 : UInt16), reserved := (0 : UInt16), port := portValue, cid := cidValue, flags := (0 : UInt8), fillOne := (0 : UInt8), fillTwo := (0 : UInt8), fillThree := (0 : UInt8)}),
-  axioms: [Quot.sound, propext],
+  axioms: [],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -34,7 +34,7 @@ definition{
   parameters: [present : Bool, address : Address],
   result: Int32,
   body: (if present then (if (prim equal (project address family) (40 : UInt16) : Bool) then (if (prim less_than (project address flags) (2 : UInt8) : Bool) then (0 : Int32) else (-22 : Int32)) else (-97 : Int32)) else (-14 : Int32)),
-  axioms: [Quot.sound, propext],
+  axioms: [propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -44,7 +44,7 @@ definition{
   parameters: [address : Address],
   result: Bool,
   body: (if (prim equal (project address port) (4294967295 : UInt32) : Bool) then false else true),
-  axioms: [Quot.sound, propext],
+  axioms: [],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -54,7 +54,7 @@ definition{
   parameters: [],
   result: Address,
   body: (fresh (4294967295 : UInt32) (4294967295 : UInt32)),
-  axioms: [Quot.sound, propext],
+  axioms: [],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -64,7 +64,7 @@ definition{
   parameters: [address : Address, other : Address],
   result: Bool,
   body: (if (prim equal (project address cid) (project other cid) : Bool) then (if (prim equal (project address port) (project other port) : Bool) then true else false) else false),
-  axioms: [Quot.sound, propext],
+  axioms: [],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -74,7 +74,7 @@ definition{
   parameters: [length : UInt64],
   result: Bool,
   body: (prim less_than (15 : UInt64) length : Bool),
-  axioms: [Quot.sound, propext],
+  axioms: [propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -84,7 +84,7 @@ definition{
   parameters: [length : UInt64, present : Bool, address : Address],
   result: Int32,
   body: (if (castAdmits length) then (verdict present address) else (-14 : Int32)),
-  axioms: [Quot.sound, propext],
+  axioms: [propext],
   executable: true,
   production: {effects: [], targets: [rust-core]}
 }
@@ -94,7 +94,7 @@ theorem{
   parameters: [cidValue : UInt32, portValue : UInt32],
   statement: ((verdict true (fresh cidValue portValue)) = (0 : Int32)),
   proof: linear_arithmetic{definitions: [fresh, verdict]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -102,7 +102,7 @@ theorem{
   parameters: [cidValue : UInt32, portValue : UInt32],
   statement: ((project (fresh cidValue portValue) cid) = cidValue),
   proof: simplify{definitions: [fresh]},
-  axioms: [Quot.sound, propext]
+  axioms: [propext]
 }
 
 theorem{
@@ -110,7 +110,7 @@ theorem{
   parameters: [cidValue : UInt32, portValue : UInt32],
   statement: ((project (fresh cidValue portValue) port) = portValue),
   proof: simplify{definitions: [fresh]},
-  axioms: [Quot.sound, propext]
+  axioms: [propext]
 }
 
 theorem{
@@ -118,7 +118,7 @@ theorem{
   parameters: [],
   statement: ((isBound (unbound)) = false),
   proof: decide{},
-  axioms: [Quot.sound, propext]
+  axioms: []
 }
 
 theorem{
@@ -126,7 +126,7 @@ theorem{
   parameters: [],
   statement: ((verdict true (unbound)) = (0 : Int32)),
   proof: decide{},
-  axioms: [Quot.sound, propext]
+  axioms: [propext]
 }
 
 theorem{
@@ -142,7 +142,7 @@ theorem{
   parameters: [address : Address],
   statement: ((sameAddress address address) = true),
   proof: linear_arithmetic{definitions: [sameAddress]},
-  axioms: [Classical.choice, Quot.sound, propext]
+  axioms: [propext]
 }
 
 theorem{
