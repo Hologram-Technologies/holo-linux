@@ -1,0 +1,16 @@
+spec = "lexlean/entry/1"
+id = "crc16"
+category = "label-word"
+surface_arity = 0
+frame = "atom"
+
+[denotation]
+kind = "defined"
+value = "(const lexlean.std.nat::nat)"
+
+[[form]]
+id = "crc16"
+channel = "text"
+surface = "Cyclic redundancy check"
+canonical_source = true
+features = ["sentence-case", "singular"]
