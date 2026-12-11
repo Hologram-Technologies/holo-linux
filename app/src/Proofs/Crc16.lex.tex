@@ -1,0 +1,3171 @@
+\begin{lexlean}{Proofs.Crc16}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Crc16}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+theorem{
+  name: polynomial_reflected,
+  parameters: [],
+  statement: ((Kernel.Crc16::reflectFrom (Kernel.Crc16::polynomial) 16 0) = (Kernel.Crc16::reflectedPolynomial)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: xorIsPolynomial,
+  parameters: [value : Nat],
+  result: Bool,
+  body: ((Kernel.Crc16::xorPolynomial value) =? (Kernel.Crc16::xor16 value (Kernel.Crc16::reflectedPolynomial)))
+}
+
+definition{
+  name: xorAgrees,
+  parameters: [high : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((xorIsPolynomial ((prim multiply high 256 : Nat) + rest)) && (xorAgrees high rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: step_divides_by_polynomial_00,
+  parameters: [],
+  statement: ((xorAgrees 0 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_01,
+  parameters: [],
+  statement: ((xorAgrees 1 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_02,
+  parameters: [],
+  statement: ((xorAgrees 2 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_03,
+  parameters: [],
+  statement: ((xorAgrees 3 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_04,
+  parameters: [],
+  statement: ((xorAgrees 4 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_05,
+  parameters: [],
+  statement: ((xorAgrees 5 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_06,
+  parameters: [],
+  statement: ((xorAgrees 6 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_07,
+  parameters: [],
+  statement: ((xorAgrees 7 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_08,
+  parameters: [],
+  statement: ((xorAgrees 8 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_09,
+  parameters: [],
+  statement: ((xorAgrees 9 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_0a,
+  parameters: [],
+  statement: ((xorAgrees 10 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_0b,
+  parameters: [],
+  statement: ((xorAgrees 11 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_0c,
+  parameters: [],
+  statement: ((xorAgrees 12 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_0d,
+  parameters: [],
+  statement: ((xorAgrees 13 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_0e,
+  parameters: [],
+  statement: ((xorAgrees 14 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_0f,
+  parameters: [],
+  statement: ((xorAgrees 15 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_10,
+  parameters: [],
+  statement: ((xorAgrees 16 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_11,
+  parameters: [],
+  statement: ((xorAgrees 17 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_12,
+  parameters: [],
+  statement: ((xorAgrees 18 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_13,
+  parameters: [],
+  statement: ((xorAgrees 19 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_14,
+  parameters: [],
+  statement: ((xorAgrees 20 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_15,
+  parameters: [],
+  statement: ((xorAgrees 21 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_16,
+  parameters: [],
+  statement: ((xorAgrees 22 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_17,
+  parameters: [],
+  statement: ((xorAgrees 23 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_18,
+  parameters: [],
+  statement: ((xorAgrees 24 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_19,
+  parameters: [],
+  statement: ((xorAgrees 25 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_1a,
+  parameters: [],
+  statement: ((xorAgrees 26 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_1b,
+  parameters: [],
+  statement: ((xorAgrees 27 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_1c,
+  parameters: [],
+  statement: ((xorAgrees 28 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_1d,
+  parameters: [],
+  statement: ((xorAgrees 29 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_1e,
+  parameters: [],
+  statement: ((xorAgrees 30 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_1f,
+  parameters: [],
+  statement: ((xorAgrees 31 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_20,
+  parameters: [],
+  statement: ((xorAgrees 32 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_21,
+  parameters: [],
+  statement: ((xorAgrees 33 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_22,
+  parameters: [],
+  statement: ((xorAgrees 34 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_23,
+  parameters: [],
+  statement: ((xorAgrees 35 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_24,
+  parameters: [],
+  statement: ((xorAgrees 36 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_25,
+  parameters: [],
+  statement: ((xorAgrees 37 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_26,
+  parameters: [],
+  statement: ((xorAgrees 38 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_27,
+  parameters: [],
+  statement: ((xorAgrees 39 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_28,
+  parameters: [],
+  statement: ((xorAgrees 40 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_29,
+  parameters: [],
+  statement: ((xorAgrees 41 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_2a,
+  parameters: [],
+  statement: ((xorAgrees 42 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_2b,
+  parameters: [],
+  statement: ((xorAgrees 43 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_2c,
+  parameters: [],
+  statement: ((xorAgrees 44 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_2d,
+  parameters: [],
+  statement: ((xorAgrees 45 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_2e,
+  parameters: [],
+  statement: ((xorAgrees 46 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_2f,
+  parameters: [],
+  statement: ((xorAgrees 47 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_30,
+  parameters: [],
+  statement: ((xorAgrees 48 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_31,
+  parameters: [],
+  statement: ((xorAgrees 49 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_32,
+  parameters: [],
+  statement: ((xorAgrees 50 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_33,
+  parameters: [],
+  statement: ((xorAgrees 51 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_34,
+  parameters: [],
+  statement: ((xorAgrees 52 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_35,
+  parameters: [],
+  statement: ((xorAgrees 53 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_36,
+  parameters: [],
+  statement: ((xorAgrees 54 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_37,
+  parameters: [],
+  statement: ((xorAgrees 55 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_38,
+  parameters: [],
+  statement: ((xorAgrees 56 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_39,
+  parameters: [],
+  statement: ((xorAgrees 57 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_3a,
+  parameters: [],
+  statement: ((xorAgrees 58 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_3b,
+  parameters: [],
+  statement: ((xorAgrees 59 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_3c,
+  parameters: [],
+  statement: ((xorAgrees 60 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_3d,
+  parameters: [],
+  statement: ((xorAgrees 61 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_3e,
+  parameters: [],
+  statement: ((xorAgrees 62 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_3f,
+  parameters: [],
+  statement: ((xorAgrees 63 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_40,
+  parameters: [],
+  statement: ((xorAgrees 64 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_41,
+  parameters: [],
+  statement: ((xorAgrees 65 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_42,
+  parameters: [],
+  statement: ((xorAgrees 66 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_43,
+  parameters: [],
+  statement: ((xorAgrees 67 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_44,
+  parameters: [],
+  statement: ((xorAgrees 68 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_45,
+  parameters: [],
+  statement: ((xorAgrees 69 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_46,
+  parameters: [],
+  statement: ((xorAgrees 70 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_47,
+  parameters: [],
+  statement: ((xorAgrees 71 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_48,
+  parameters: [],
+  statement: ((xorAgrees 72 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_49,
+  parameters: [],
+  statement: ((xorAgrees 73 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_4a,
+  parameters: [],
+  statement: ((xorAgrees 74 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_4b,
+  parameters: [],
+  statement: ((xorAgrees 75 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_4c,
+  parameters: [],
+  statement: ((xorAgrees 76 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_4d,
+  parameters: [],
+  statement: ((xorAgrees 77 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_4e,
+  parameters: [],
+  statement: ((xorAgrees 78 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_4f,
+  parameters: [],
+  statement: ((xorAgrees 79 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_50,
+  parameters: [],
+  statement: ((xorAgrees 80 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_51,
+  parameters: [],
+  statement: ((xorAgrees 81 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_52,
+  parameters: [],
+  statement: ((xorAgrees 82 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_53,
+  parameters: [],
+  statement: ((xorAgrees 83 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_54,
+  parameters: [],
+  statement: ((xorAgrees 84 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_55,
+  parameters: [],
+  statement: ((xorAgrees 85 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_56,
+  parameters: [],
+  statement: ((xorAgrees 86 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_57,
+  parameters: [],
+  statement: ((xorAgrees 87 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_58,
+  parameters: [],
+  statement: ((xorAgrees 88 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_59,
+  parameters: [],
+  statement: ((xorAgrees 89 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_5a,
+  parameters: [],
+  statement: ((xorAgrees 90 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_5b,
+  parameters: [],
+  statement: ((xorAgrees 91 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_5c,
+  parameters: [],
+  statement: ((xorAgrees 92 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_5d,
+  parameters: [],
+  statement: ((xorAgrees 93 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_5e,
+  parameters: [],
+  statement: ((xorAgrees 94 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_5f,
+  parameters: [],
+  statement: ((xorAgrees 95 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_60,
+  parameters: [],
+  statement: ((xorAgrees 96 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_61,
+  parameters: [],
+  statement: ((xorAgrees 97 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_62,
+  parameters: [],
+  statement: ((xorAgrees 98 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_63,
+  parameters: [],
+  statement: ((xorAgrees 99 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_64,
+  parameters: [],
+  statement: ((xorAgrees 100 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_65,
+  parameters: [],
+  statement: ((xorAgrees 101 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_66,
+  parameters: [],
+  statement: ((xorAgrees 102 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_67,
+  parameters: [],
+  statement: ((xorAgrees 103 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_68,
+  parameters: [],
+  statement: ((xorAgrees 104 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_69,
+  parameters: [],
+  statement: ((xorAgrees 105 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_6a,
+  parameters: [],
+  statement: ((xorAgrees 106 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_6b,
+  parameters: [],
+  statement: ((xorAgrees 107 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_6c,
+  parameters: [],
+  statement: ((xorAgrees 108 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_6d,
+  parameters: [],
+  statement: ((xorAgrees 109 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_6e,
+  parameters: [],
+  statement: ((xorAgrees 110 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_6f,
+  parameters: [],
+  statement: ((xorAgrees 111 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_70,
+  parameters: [],
+  statement: ((xorAgrees 112 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_71,
+  parameters: [],
+  statement: ((xorAgrees 113 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_72,
+  parameters: [],
+  statement: ((xorAgrees 114 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_73,
+  parameters: [],
+  statement: ((xorAgrees 115 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_74,
+  parameters: [],
+  statement: ((xorAgrees 116 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_75,
+  parameters: [],
+  statement: ((xorAgrees 117 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_76,
+  parameters: [],
+  statement: ((xorAgrees 118 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_77,
+  parameters: [],
+  statement: ((xorAgrees 119 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_78,
+  parameters: [],
+  statement: ((xorAgrees 120 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_79,
+  parameters: [],
+  statement: ((xorAgrees 121 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_7a,
+  parameters: [],
+  statement: ((xorAgrees 122 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_7b,
+  parameters: [],
+  statement: ((xorAgrees 123 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_7c,
+  parameters: [],
+  statement: ((xorAgrees 124 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_7d,
+  parameters: [],
+  statement: ((xorAgrees 125 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_7e,
+  parameters: [],
+  statement: ((xorAgrees 126 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: step_divides_by_polynomial_7f,
+  parameters: [],
+  statement: ((xorAgrees 127 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: entryIsBitwise,
+  parameters: [index : Nat],
+  result: Bool,
+  body: ((Kernel.Crc16::entryAt (Kernel.Crc16::table) index) =? (Kernel.Crc16::bitwiseOf index))
+}
+
+definition{
+  name: tableAgrees,
+  parameters: [fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((entryIsBitwise rest) && (tableAgrees rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: table_is_bitwise,
+  parameters: [],
+  statement: ((tableAgrees 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: highPasses,
+  parameters: [mixed : Nat],
+  result: Bool,
+  body: ((Kernel.Crc16::bitwiseOf mixed) =? (Kernel.Crc16::xor16 (prim quotient mixed 256 0 : Nat) (Kernel.Crc16::bitwiseOf (prim remainder mixed 256 0 : Nat))))
+}
+
+definition{
+  name: highAgrees,
+  parameters: [high : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => ((highPasses ((prim multiply high 256 : Nat) + rest)) && (highAgrees high rest))),
+  recursive_argument: fuel
+}
+
+theorem{
+  name: high_byte_passes_through_00,
+  parameters: [],
+  statement: ((highAgrees 0 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_01,
+  parameters: [],
+  statement: ((highAgrees 1 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_02,
+  parameters: [],
+  statement: ((highAgrees 2 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_03,
+  parameters: [],
+  statement: ((highAgrees 3 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_04,
+  parameters: [],
+  statement: ((highAgrees 4 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_05,
+  parameters: [],
+  statement: ((highAgrees 5 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_06,
+  parameters: [],
+  statement: ((highAgrees 6 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_07,
+  parameters: [],
+  statement: ((highAgrees 7 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_08,
+  parameters: [],
+  statement: ((highAgrees 8 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_09,
+  parameters: [],
+  statement: ((highAgrees 9 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_0a,
+  parameters: [],
+  statement: ((highAgrees 10 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_0b,
+  parameters: [],
+  statement: ((highAgrees 11 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_0c,
+  parameters: [],
+  statement: ((highAgrees 12 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_0d,
+  parameters: [],
+  statement: ((highAgrees 13 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_0e,
+  parameters: [],
+  statement: ((highAgrees 14 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_0f,
+  parameters: [],
+  statement: ((highAgrees 15 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_10,
+  parameters: [],
+  statement: ((highAgrees 16 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_11,
+  parameters: [],
+  statement: ((highAgrees 17 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_12,
+  parameters: [],
+  statement: ((highAgrees 18 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_13,
+  parameters: [],
+  statement: ((highAgrees 19 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_14,
+  parameters: [],
+  statement: ((highAgrees 20 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_15,
+  parameters: [],
+  statement: ((highAgrees 21 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_16,
+  parameters: [],
+  statement: ((highAgrees 22 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_17,
+  parameters: [],
+  statement: ((highAgrees 23 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_18,
+  parameters: [],
+  statement: ((highAgrees 24 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_19,
+  parameters: [],
+  statement: ((highAgrees 25 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_1a,
+  parameters: [],
+  statement: ((highAgrees 26 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_1b,
+  parameters: [],
+  statement: ((highAgrees 27 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_1c,
+  parameters: [],
+  statement: ((highAgrees 28 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_1d,
+  parameters: [],
+  statement: ((highAgrees 29 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_1e,
+  parameters: [],
+  statement: ((highAgrees 30 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_1f,
+  parameters: [],
+  statement: ((highAgrees 31 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_20,
+  parameters: [],
+  statement: ((highAgrees 32 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_21,
+  parameters: [],
+  statement: ((highAgrees 33 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_22,
+  parameters: [],
+  statement: ((highAgrees 34 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_23,
+  parameters: [],
+  statement: ((highAgrees 35 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_24,
+  parameters: [],
+  statement: ((highAgrees 36 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_25,
+  parameters: [],
+  statement: ((highAgrees 37 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_26,
+  parameters: [],
+  statement: ((highAgrees 38 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_27,
+  parameters: [],
+  statement: ((highAgrees 39 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_28,
+  parameters: [],
+  statement: ((highAgrees 40 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_29,
+  parameters: [],
+  statement: ((highAgrees 41 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_2a,
+  parameters: [],
+  statement: ((highAgrees 42 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_2b,
+  parameters: [],
+  statement: ((highAgrees 43 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_2c,
+  parameters: [],
+  statement: ((highAgrees 44 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_2d,
+  parameters: [],
+  statement: ((highAgrees 45 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_2e,
+  parameters: [],
+  statement: ((highAgrees 46 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_2f,
+  parameters: [],
+  statement: ((highAgrees 47 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_30,
+  parameters: [],
+  statement: ((highAgrees 48 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_31,
+  parameters: [],
+  statement: ((highAgrees 49 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_32,
+  parameters: [],
+  statement: ((highAgrees 50 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_33,
+  parameters: [],
+  statement: ((highAgrees 51 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_34,
+  parameters: [],
+  statement: ((highAgrees 52 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_35,
+  parameters: [],
+  statement: ((highAgrees 53 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_36,
+  parameters: [],
+  statement: ((highAgrees 54 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_37,
+  parameters: [],
+  statement: ((highAgrees 55 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_38,
+  parameters: [],
+  statement: ((highAgrees 56 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_39,
+  parameters: [],
+  statement: ((highAgrees 57 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_3a,
+  parameters: [],
+  statement: ((highAgrees 58 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_3b,
+  parameters: [],
+  statement: ((highAgrees 59 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_3c,
+  parameters: [],
+  statement: ((highAgrees 60 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_3d,
+  parameters: [],
+  statement: ((highAgrees 61 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_3e,
+  parameters: [],
+  statement: ((highAgrees 62 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_3f,
+  parameters: [],
+  statement: ((highAgrees 63 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_40,
+  parameters: [],
+  statement: ((highAgrees 64 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_41,
+  parameters: [],
+  statement: ((highAgrees 65 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_42,
+  parameters: [],
+  statement: ((highAgrees 66 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_43,
+  parameters: [],
+  statement: ((highAgrees 67 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_44,
+  parameters: [],
+  statement: ((highAgrees 68 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_45,
+  parameters: [],
+  statement: ((highAgrees 69 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_46,
+  parameters: [],
+  statement: ((highAgrees 70 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_47,
+  parameters: [],
+  statement: ((highAgrees 71 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_48,
+  parameters: [],
+  statement: ((highAgrees 72 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_49,
+  parameters: [],
+  statement: ((highAgrees 73 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_4a,
+  parameters: [],
+  statement: ((highAgrees 74 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_4b,
+  parameters: [],
+  statement: ((highAgrees 75 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_4c,
+  parameters: [],
+  statement: ((highAgrees 76 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_4d,
+  parameters: [],
+  statement: ((highAgrees 77 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_4e,
+  parameters: [],
+  statement: ((highAgrees 78 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_4f,
+  parameters: [],
+  statement: ((highAgrees 79 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_50,
+  parameters: [],
+  statement: ((highAgrees 80 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_51,
+  parameters: [],
+  statement: ((highAgrees 81 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_52,
+  parameters: [],
+  statement: ((highAgrees 82 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_53,
+  parameters: [],
+  statement: ((highAgrees 83 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_54,
+  parameters: [],
+  statement: ((highAgrees 84 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_55,
+  parameters: [],
+  statement: ((highAgrees 85 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_56,
+  parameters: [],
+  statement: ((highAgrees 86 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_57,
+  parameters: [],
+  statement: ((highAgrees 87 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_58,
+  parameters: [],
+  statement: ((highAgrees 88 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_59,
+  parameters: [],
+  statement: ((highAgrees 89 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_5a,
+  parameters: [],
+  statement: ((highAgrees 90 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_5b,
+  parameters: [],
+  statement: ((highAgrees 91 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_5c,
+  parameters: [],
+  statement: ((highAgrees 92 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_5d,
+  parameters: [],
+  statement: ((highAgrees 93 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_5e,
+  parameters: [],
+  statement: ((highAgrees 94 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_5f,
+  parameters: [],
+  statement: ((highAgrees 95 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_60,
+  parameters: [],
+  statement: ((highAgrees 96 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_61,
+  parameters: [],
+  statement: ((highAgrees 97 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_62,
+  parameters: [],
+  statement: ((highAgrees 98 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_63,
+  parameters: [],
+  statement: ((highAgrees 99 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_64,
+  parameters: [],
+  statement: ((highAgrees 100 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_65,
+  parameters: [],
+  statement: ((highAgrees 101 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_66,
+  parameters: [],
+  statement: ((highAgrees 102 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_67,
+  parameters: [],
+  statement: ((highAgrees 103 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_68,
+  parameters: [],
+  statement: ((highAgrees 104 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_69,
+  parameters: [],
+  statement: ((highAgrees 105 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_6a,
+  parameters: [],
+  statement: ((highAgrees 106 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_6b,
+  parameters: [],
+  statement: ((highAgrees 107 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_6c,
+  parameters: [],
+  statement: ((highAgrees 108 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_6d,
+  parameters: [],
+  statement: ((highAgrees 109 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_6e,
+  parameters: [],
+  statement: ((highAgrees 110 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_6f,
+  parameters: [],
+  statement: ((highAgrees 111 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_70,
+  parameters: [],
+  statement: ((highAgrees 112 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_71,
+  parameters: [],
+  statement: ((highAgrees 113 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_72,
+  parameters: [],
+  statement: ((highAgrees 114 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_73,
+  parameters: [],
+  statement: ((highAgrees 115 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_74,
+  parameters: [],
+  statement: ((highAgrees 116 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_75,
+  parameters: [],
+  statement: ((highAgrees 117 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_76,
+  parameters: [],
+  statement: ((highAgrees 118 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_77,
+  parameters: [],
+  statement: ((highAgrees 119 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_78,
+  parameters: [],
+  statement: ((highAgrees 120 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_79,
+  parameters: [],
+  statement: ((highAgrees 121 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_7a,
+  parameters: [],
+  statement: ((highAgrees 122 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_7b,
+  parameters: [],
+  statement: ((highAgrees 123 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_7c,
+  parameters: [],
+  statement: ((highAgrees 124 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_7d,
+  parameters: [],
+  statement: ((highAgrees 125 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_7e,
+  parameters: [],
+  statement: ((highAgrees 126 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_7f,
+  parameters: [],
+  statement: ((highAgrees 127 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_80,
+  parameters: [],
+  statement: ((highAgrees 128 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_81,
+  parameters: [],
+  statement: ((highAgrees 129 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_82,
+  parameters: [],
+  statement: ((highAgrees 130 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_83,
+  parameters: [],
+  statement: ((highAgrees 131 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_84,
+  parameters: [],
+  statement: ((highAgrees 132 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_85,
+  parameters: [],
+  statement: ((highAgrees 133 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_86,
+  parameters: [],
+  statement: ((highAgrees 134 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_87,
+  parameters: [],
+  statement: ((highAgrees 135 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_88,
+  parameters: [],
+  statement: ((highAgrees 136 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_89,
+  parameters: [],
+  statement: ((highAgrees 137 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_8a,
+  parameters: [],
+  statement: ((highAgrees 138 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_8b,
+  parameters: [],
+  statement: ((highAgrees 139 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_8c,
+  parameters: [],
+  statement: ((highAgrees 140 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_8d,
+  parameters: [],
+  statement: ((highAgrees 141 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_8e,
+  parameters: [],
+  statement: ((highAgrees 142 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_8f,
+  parameters: [],
+  statement: ((highAgrees 143 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_90,
+  parameters: [],
+  statement: ((highAgrees 144 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_91,
+  parameters: [],
+  statement: ((highAgrees 145 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_92,
+  parameters: [],
+  statement: ((highAgrees 146 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_93,
+  parameters: [],
+  statement: ((highAgrees 147 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_94,
+  parameters: [],
+  statement: ((highAgrees 148 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_95,
+  parameters: [],
+  statement: ((highAgrees 149 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_96,
+  parameters: [],
+  statement: ((highAgrees 150 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_97,
+  parameters: [],
+  statement: ((highAgrees 151 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_98,
+  parameters: [],
+  statement: ((highAgrees 152 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_99,
+  parameters: [],
+  statement: ((highAgrees 153 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_9a,
+  parameters: [],
+  statement: ((highAgrees 154 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_9b,
+  parameters: [],
+  statement: ((highAgrees 155 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_9c,
+  parameters: [],
+  statement: ((highAgrees 156 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_9d,
+  parameters: [],
+  statement: ((highAgrees 157 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_9e,
+  parameters: [],
+  statement: ((highAgrees 158 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_9f,
+  parameters: [],
+  statement: ((highAgrees 159 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a0,
+  parameters: [],
+  statement: ((highAgrees 160 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a1,
+  parameters: [],
+  statement: ((highAgrees 161 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a2,
+  parameters: [],
+  statement: ((highAgrees 162 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a3,
+  parameters: [],
+  statement: ((highAgrees 163 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a4,
+  parameters: [],
+  statement: ((highAgrees 164 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a5,
+  parameters: [],
+  statement: ((highAgrees 165 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a6,
+  parameters: [],
+  statement: ((highAgrees 166 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a7,
+  parameters: [],
+  statement: ((highAgrees 167 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a8,
+  parameters: [],
+  statement: ((highAgrees 168 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_a9,
+  parameters: [],
+  statement: ((highAgrees 169 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_aa,
+  parameters: [],
+  statement: ((highAgrees 170 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ab,
+  parameters: [],
+  statement: ((highAgrees 171 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ac,
+  parameters: [],
+  statement: ((highAgrees 172 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ad,
+  parameters: [],
+  statement: ((highAgrees 173 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ae,
+  parameters: [],
+  statement: ((highAgrees 174 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_af,
+  parameters: [],
+  statement: ((highAgrees 175 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b0,
+  parameters: [],
+  statement: ((highAgrees 176 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b1,
+  parameters: [],
+  statement: ((highAgrees 177 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b2,
+  parameters: [],
+  statement: ((highAgrees 178 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b3,
+  parameters: [],
+  statement: ((highAgrees 179 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b4,
+  parameters: [],
+  statement: ((highAgrees 180 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b5,
+  parameters: [],
+  statement: ((highAgrees 181 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b6,
+  parameters: [],
+  statement: ((highAgrees 182 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b7,
+  parameters: [],
+  statement: ((highAgrees 183 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b8,
+  parameters: [],
+  statement: ((highAgrees 184 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_b9,
+  parameters: [],
+  statement: ((highAgrees 185 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ba,
+  parameters: [],
+  statement: ((highAgrees 186 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_bb,
+  parameters: [],
+  statement: ((highAgrees 187 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_bc,
+  parameters: [],
+  statement: ((highAgrees 188 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_bd,
+  parameters: [],
+  statement: ((highAgrees 189 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_be,
+  parameters: [],
+  statement: ((highAgrees 190 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_bf,
+  parameters: [],
+  statement: ((highAgrees 191 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c0,
+  parameters: [],
+  statement: ((highAgrees 192 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c1,
+  parameters: [],
+  statement: ((highAgrees 193 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c2,
+  parameters: [],
+  statement: ((highAgrees 194 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c3,
+  parameters: [],
+  statement: ((highAgrees 195 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c4,
+  parameters: [],
+  statement: ((highAgrees 196 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c5,
+  parameters: [],
+  statement: ((highAgrees 197 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c6,
+  parameters: [],
+  statement: ((highAgrees 198 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c7,
+  parameters: [],
+  statement: ((highAgrees 199 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c8,
+  parameters: [],
+  statement: ((highAgrees 200 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_c9,
+  parameters: [],
+  statement: ((highAgrees 201 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ca,
+  parameters: [],
+  statement: ((highAgrees 202 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_cb,
+  parameters: [],
+  statement: ((highAgrees 203 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_cc,
+  parameters: [],
+  statement: ((highAgrees 204 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_cd,
+  parameters: [],
+  statement: ((highAgrees 205 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ce,
+  parameters: [],
+  statement: ((highAgrees 206 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_cf,
+  parameters: [],
+  statement: ((highAgrees 207 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d0,
+  parameters: [],
+  statement: ((highAgrees 208 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d1,
+  parameters: [],
+  statement: ((highAgrees 209 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d2,
+  parameters: [],
+  statement: ((highAgrees 210 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d3,
+  parameters: [],
+  statement: ((highAgrees 211 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d4,
+  parameters: [],
+  statement: ((highAgrees 212 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d5,
+  parameters: [],
+  statement: ((highAgrees 213 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d6,
+  parameters: [],
+  statement: ((highAgrees 214 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d7,
+  parameters: [],
+  statement: ((highAgrees 215 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d8,
+  parameters: [],
+  statement: ((highAgrees 216 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_d9,
+  parameters: [],
+  statement: ((highAgrees 217 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_da,
+  parameters: [],
+  statement: ((highAgrees 218 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_db,
+  parameters: [],
+  statement: ((highAgrees 219 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_dc,
+  parameters: [],
+  statement: ((highAgrees 220 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_dd,
+  parameters: [],
+  statement: ((highAgrees 221 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_de,
+  parameters: [],
+  statement: ((highAgrees 222 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_df,
+  parameters: [],
+  statement: ((highAgrees 223 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e0,
+  parameters: [],
+  statement: ((highAgrees 224 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e1,
+  parameters: [],
+  statement: ((highAgrees 225 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e2,
+  parameters: [],
+  statement: ((highAgrees 226 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e3,
+  parameters: [],
+  statement: ((highAgrees 227 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e4,
+  parameters: [],
+  statement: ((highAgrees 228 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e5,
+  parameters: [],
+  statement: ((highAgrees 229 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e6,
+  parameters: [],
+  statement: ((highAgrees 230 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e7,
+  parameters: [],
+  statement: ((highAgrees 231 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e8,
+  parameters: [],
+  statement: ((highAgrees 232 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_e9,
+  parameters: [],
+  statement: ((highAgrees 233 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ea,
+  parameters: [],
+  statement: ((highAgrees 234 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_eb,
+  parameters: [],
+  statement: ((highAgrees 235 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ec,
+  parameters: [],
+  statement: ((highAgrees 236 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ed,
+  parameters: [],
+  statement: ((highAgrees 237 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ee,
+  parameters: [],
+  statement: ((highAgrees 238 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ef,
+  parameters: [],
+  statement: ((highAgrees 239 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f0,
+  parameters: [],
+  statement: ((highAgrees 240 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f1,
+  parameters: [],
+  statement: ((highAgrees 241 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f2,
+  parameters: [],
+  statement: ((highAgrees 242 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f3,
+  parameters: [],
+  statement: ((highAgrees 243 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f4,
+  parameters: [],
+  statement: ((highAgrees 244 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f5,
+  parameters: [],
+  statement: ((highAgrees 245 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f6,
+  parameters: [],
+  statement: ((highAgrees 246 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f7,
+  parameters: [],
+  statement: ((highAgrees 247 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f8,
+  parameters: [],
+  statement: ((highAgrees 248 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_f9,
+  parameters: [],
+  statement: ((highAgrees 249 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_fa,
+  parameters: [],
+  statement: ((highAgrees 250 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_fb,
+  parameters: [],
+  statement: ((highAgrees 251 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_fc,
+  parameters: [],
+  statement: ((highAgrees 252 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_fd,
+  parameters: [],
+  statement: ((highAgrees 253 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_fe,
+  parameters: [],
+  statement: ((highAgrees 254 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: high_byte_passes_through_ff,
+  parameters: [],
+  statement: ((highAgrees 255 256) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: check_value,
+  parameters: [],
+  statement: ((Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep (Kernel.Crc16::byteStep 0 49) 50) 51) 52) 53) 54) 55) 56) 57) = 47933),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: table_check_value,
+  parameters: [],
+  statement: ((Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep (Kernel.Crc16::tableStep 0 49) 50) 51) 52) 53) 54) 55) 56) 57) = 47933),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: accepts_exactly,
+  parameters: [length : Nat],
+  statement: (((Kernel.Crc16::accepts length) = true) <-> (3 <= length)),
+  proof: linear_arithmetic{definitions: [Kernel.Crc16::accepts]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

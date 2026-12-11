@@ -1,0 +1,62 @@
+\begin{lexlean}{Proofs.Swap}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Swap}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{
+  name: breaksModelOnlyCanonical,
+  parameters: [level : Nat, agreed : Nat, lane : Nat],
+  result: Bool,
+  body: (((Kernel.Swap::choice level agreed lane) =? 1) && ((level <? 4) || (not (agreed =? 1))))
+}
+
+theorem{
+  name: model_only_when_canonical_and_agreed,
+  parameters: [level : Nat, agreed : Nat, lane : Nat],
+  statement: ((breaksModelOnlyCanonical level agreed lane) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Swap::canonical, Kernel.Swap::choice, breaksModelOnlyCanonical]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSharedNeverLive,
+  parameters: [level : Nat, agreed : Nat, lane : Nat],
+  result: Bool,
+  body: ((lane =? 0) && ((Kernel.Swap::choice level agreed lane) =? 2))
+}
+
+theorem{
+  name: shared_machine_never_live,
+  parameters: [level : Nat, agreed : Nat, lane : Nat],
+  statement: ((breaksSharedNeverLive level agreed lane) = false),
+  proof: linear_arithmetic{definitions: [Kernel.Swap::canonical, Kernel.Swap::choice, breaksSharedNeverLive]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: register_only_moves_forward,
+  parameters: [before : Nat, after : Nat],
+  statement: (((Kernel.Swap::moves before after) = true) <-> (before <= after)),
+  proof: linear_arithmetic{definitions: [Kernel.Swap::moves]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: choice_accepts_exactly,
+  parameters: [length : Nat, level : Nat, agreed : Nat, lane : Nat],
+  statement: (((Kernel.Swap::acceptsChoice length level agreed lane) = true) <-> ((length = 5) /\ ((level <= 5) /\ ((agreed <= 1) /\ (lane <= 1))))),
+  proof: linear_arithmetic{definitions: [Kernel.Swap::acceptsChoice, Kernel.Swap::highest]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: move_accepts_exactly,
+  parameters: [length : Nat, before : Nat, after : Nat],
+  statement: (((Kernel.Swap::acceptsMove length before after) = true) <-> ((length = 4) /\ ((before <= 5) /\ (after <= 5)))),
+  proof: linear_arithmetic{definitions: [Kernel.Swap::acceptsMove, Kernel.Swap::highest]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

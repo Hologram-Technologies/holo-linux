@@ -1,0 +1,44 @@
+\begin{lexlean}{Crc16}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{unit.titles@1.0.0}
+\title{Cyclic redundancy check}
+\begin{semanticmodule}
+definition{
+  name: half,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (match (prim shift_right value (1 : UInt32) : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (if (prim equal (prim bit_and value (1 : UInt16) : UInt16) (1 : UInt16) : Bool) then (prim bit_xor (half value) (40961 : UInt16) : UInt16) else (half value)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: byteStep,
+  parameters: [crc : UInt16, byte : UInt16],
+  result: UInt16,
+  body: (step (step (step (step (step (step (step (step (prim bit_xor crc byte : UInt16))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+theorem{
+  name: check_value,
+  parameters: [],
+  statement: ((byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (0 : UInt16) (49 : UInt16)) (50 : UInt16)) (51 : UInt16)) (52 : UInt16)) (53 : UInt16)) (54 : UInt16)) (55 : UInt16)) (56 : UInt16)) (57 : UInt16)) = (47933 : UInt16)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

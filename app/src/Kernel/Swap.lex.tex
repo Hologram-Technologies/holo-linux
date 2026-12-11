@@ -1,0 +1,56 @@
+\begin{lexlean}{Kernel.Swap}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Kernel.Wire}
+\title{Bounded byte buffer}
+\begin{semanticmodule}
+definition{name: canonical, parameters: [], result: Nat, body: 4}
+
+definition{name: highest, parameters: [], result: Nat, body: 5}
+
+definition{
+  name: choice,
+  parameters: [level : Nat, agreed : Nat, lane : Nat],
+  result: Nat,
+  body: (if (((canonical) <=? level) && (agreed =? 1)) then 1 else (if (lane =? 1) then 2 else 0))
+}
+
+definition{
+  name: choiceWord,
+  parameters: [picked : Nat],
+  result: Bytes,
+  body: (if (picked =? 1) then (prim utf8_encode "unit model" : Bytes) else (if (picked =? 2) then (prim utf8_encode "unit model live, not certified" : Bytes) else (prim utf8_encode "unit oracle" : Bytes)))
+}
+
+definition{
+  name: moves,
+  parameters: [before : Nat, after : Nat],
+  result: Bool,
+  body: (before <=? after)
+}
+
+definition{
+  name: acceptsChoice,
+  parameters: [length : Nat, level : Nat, agreed : Nat, lane : Nat],
+  result: Bool,
+  body: ((length =? 5) && ((level <=? (highest)) && ((agreed <=? 1) && (lane <=? 1))))
+}
+
+definition{
+  name: acceptsMove,
+  parameters: [length : Nat, before : Nat, after : Nat],
+  result: Bool,
+  body: ((length =? 4) && ((before <=? (highest)) && (after <=? (highest))))
+}
+
+definition{
+  name: answer,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if ((Kernel.Wire::fieldAt value 1 1) =? 1) then (if (acceptsChoice (Foundation.Bytes::byteLength value) (Kernel.Wire::fieldAt value 2 1) (Kernel.Wire::fieldAt value 3 1) (Kernel.Wire::fieldAt value 4 1)) then (choiceWord (choice (Kernel.Wire::fieldAt value 2 1) (Kernel.Wire::fieldAt value 3 1) (Kernel.Wire::fieldAt value 4 1))) else (prim utf8_encode "invalid request" : Bytes)) else (if (((Kernel.Wire::fieldAt value 1 1) =? 2) && (acceptsMove (Foundation.Bytes::byteLength value) (Kernel.Wire::fieldAt value 2 1) (Kernel.Wire::fieldAt value 3 1))) then (if (moves (Kernel.Wire::fieldAt value 2 1) (Kernel.Wire::fieldAt value 3 1)) then (prim utf8_encode "register moves" : Bytes) else (prim utf8_encode "level lowered" : Bytes)) else (prim utf8_encode "invalid request" : Bytes))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

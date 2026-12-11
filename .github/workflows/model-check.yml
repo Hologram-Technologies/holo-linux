@@ -1,0 +1,50 @@
+# The application's model, checked: prism-code check has Lean's kernel prove every theorem the
+# contract names, on every push to a phase branch that touches the model. A test of the model as
+# written; it states nothing about any machine.
+name: Model check
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ["phase1/**"]
+    paths:
+      - ".github/workflows/model-check.yml"
+      - "app/**"
+      - "model/**"
+      - "features/**"
+      - "prism.toml"
+      - "CONFORMANCE.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PRISM_CODE: "0.11.14"
+
+jobs:
+  check:
+    name: prism-code check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lean's toolchain, as the project pins it
+        run: |
+          set -eu
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat app/lean-toolchain)"
+      - name: Check
+        run: |
+          set -eu
+          npx --yes "prism-code@$PRISM_CODE" --version
+          npx --yes "prism-code@$PRISM_CODE" check --json > check.json || status=$?
+          head -c 4000 check.json; echo
+          exit "${status:-0}"
