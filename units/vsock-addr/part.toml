@@ -1,0 +1,37 @@
+# The vsock-addr unit's model, as its workflow reads it. The unit is part of a kernel module that
+# holds state (vsock); the six words below are the part of it that holds none.
+#
+# Written from the documented behaviour of a vsock address (the vsock(7) manual page and the
+# comments of the public header linux/vm_sockets.h): the family is 40, "any" is 4294967295 for
+# both the context id and the port, one flag bit is defined. Not from kernel code.
+name = "vsock-addr"
+module = "VsockAddr"
+
+# One projected package a word. The words are the roots LexLean projects, each exported as `run`.
+[[root]]
+word = "castAdmits"
+package = "vsock_addr_cast_admits"
+
+[[root]]
+word = "castVerdict"
+package = "vsock_addr_cast_verdict"
+
+[[root]]
+word = "fresh"
+package = "vsock_addr_fresh"
+
+[[root]]
+word = "isBound"
+package = "vsock_addr_is_bound"
+
+[[root]]
+word = "sameAddress"
+package = "vsock_addr_same_address"
+
+[[root]]
+word = "unbound"
+package = "vsock_addr_unbound"
+
+[[root]]
+word = "verdict"
+package = "vsock_addr_verdict"

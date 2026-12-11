@@ -1,0 +1,156 @@
+\begin{lexlean}{VsockAddr}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{unit.titles@1.0.0}
+\title{Socket address}
+\begin{semanticmodule}
+structure{
+  name: Address,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: family, type: UInt16},
+    {name: reserved, type: UInt16},
+    {name: port, type: UInt32},
+    {name: cid, type: UInt32},
+    {name: flags, type: UInt8},
+    {name: fillOne, type: UInt8},
+    {name: fillTwo, type: UInt8},
+    {name: fillThree, type: UInt8}
+  ]
+}
+
+definition{
+  name: fresh,
+  parameters: [cidValue : UInt32, portValue : UInt32],
+  result: Address,
+  body: (record Address {family := (40 : UInt16), reserved := (0 : UInt16), port := portValue, cid := cidValue, flags := (0 : UInt8), fillOne := (0 : UInt8), fillTwo := (0 : UInt8), fillThree := (0 : UInt8)}),
+  axioms: [],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: verdict,
+  parameters: [present : Bool, address : Address],
+  result: Int32,
+  body: (if present then (if (prim equal (project address family) (40 : UInt16) : Bool) then (if (prim less_than (project address flags) (2 : UInt8) : Bool) then (0 : Int32) else (-22 : Int32)) else (-97 : Int32)) else (-14 : Int32)),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: isBound,
+  parameters: [address : Address],
+  result: Bool,
+  body: (if (prim equal (project address port) (4294967295 : UInt32) : Bool) then false else true),
+  axioms: [],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: unbound,
+  parameters: [],
+  result: Address,
+  body: (fresh (4294967295 : UInt32) (4294967295 : UInt32)),
+  axioms: [],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: sameAddress,
+  parameters: [address : Address, other : Address],
+  result: Bool,
+  body: (if (prim equal (project address cid) (project other cid) : Bool) then (if (prim equal (project address port) (project other port) : Bool) then true else false) else false),
+  axioms: [],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: castAdmits,
+  parameters: [length : UInt64],
+  result: Bool,
+  body: (prim less_than (15 : UInt64) length : Bool),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: castVerdict,
+  parameters: [length : UInt64, present : Bool, address : Address],
+  result: Int32,
+  body: (if (castAdmits length) then (verdict present address) else (-14 : Int32)),
+  axioms: [propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+theorem{
+  name: a_fresh_address_is_valid,
+  parameters: [cidValue : UInt32, portValue : UInt32],
+  statement: ((verdict true (fresh cidValue portValue)) = (0 : Int32)),
+  proof: linear_arithmetic{definitions: [fresh, verdict]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_fresh_address_keeps_its_cid,
+  parameters: [cidValue : UInt32, portValue : UInt32],
+  statement: ((project (fresh cidValue portValue) cid) = cidValue),
+  proof: simplify{definitions: [fresh]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_fresh_address_keeps_its_port,
+  parameters: [cidValue : UInt32, portValue : UInt32],
+  statement: ((project (fresh cidValue portValue) port) = portValue),
+  proof: simplify{definitions: [fresh]},
+  axioms: [propext]
+}
+
+theorem{
+  name: an_unbound_address_is_not_bound,
+  parameters: [],
+  statement: ((isBound (unbound)) = false),
+  proof: decide{},
+  axioms: []
+}
+
+theorem{
+  name: an_unbound_address_is_valid,
+  parameters: [],
+  statement: ((verdict true (unbound)) = (0 : Int32)),
+  proof: decide{},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_fresh_address_is_bound_unless_its_port_is_any,
+  parameters: [cidValue : UInt32, portValue : UInt32],
+  statement: (((prim equal portValue (4294967295 : UInt32) : Bool) = false) -> ((isBound (fresh cidValue portValue)) = true)),
+  proof: linear_arithmetic{definitions: [fresh, isBound]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: an_address_is_the_same_as_itself,
+  parameters: [address : Address],
+  statement: ((sameAddress address address) = true),
+  proof: linear_arithmetic{definitions: [sameAddress]},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_short_length_is_refused,
+  parameters: [length : UInt64, present : Bool, address : Address],
+  statement: (((castAdmits length) = false) -> ((castVerdict length present address) = (-14 : Int32))),
+  proof: linear_arithmetic{definitions: [castAdmits, castVerdict]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
