@@ -136,5 +136,45 @@ theorem{
   proof: decide{},
   axioms: [Quot.sound, propext]
 }
+
+definition{
+  name: over,
+  parameters: [bytes : (List UInt16), crc : UInt16],
+  result: UInt16,
+  body: (match bytes
+    | List.nil => crc
+    | List.cons byte rest => (over rest (byteStep crc byte))),
+  recursive_argument: bytes,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: joined,
+  parameters: [front : (List UInt16), back : (List UInt16)],
+  result: (List UInt16),
+  body: (match front
+    | List.nil => back
+    | List.cons byte rest => (cons byte (joined rest back))),
+  recursive_argument: front
+}
+
+theorem{
+  name: a_buffer_in_two_pieces,
+  parameters: [front : (List UInt16), back : (List UInt16), crc : UInt16],
+  statement: ((over (joined front back) crc) = (over back (over front crc))),
+  proof: induction{
+    branches: [
+      {proof: simplify{definitions: [joined, over]}, binders: [], constructor: nil},
+      {
+        proof: simplify{definitions: [hypothesis, joined, over]},
+        binders: [byte, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [crc],
+    scrutinee: front
+  },
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}
