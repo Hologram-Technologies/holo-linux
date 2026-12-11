@@ -1,0 +1,120 @@
+\begin{lexlean}{CrcCcitt}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{unit.titles@1.0.0}
+\title{Cyclic redundancy check}
+\begin{semanticmodule}
+definition{
+  name: right,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (match (prim shift_right value amount : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: left,
+  parameters: [value : UInt16, amount : UInt32],
+  result: UInt16,
+  body: (match (prim shift_left value amount : (Option UInt16))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (if (prim equal (prim bit_and value (1 : UInt16) : UInt16) (1 : UInt16) : Bool) then (prim bit_xor (right value (1 : UInt32)) (33800 : UInt16) : UInt16) else (right value (1 : UInt32))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: bitwiseStep,
+  parameters: [mixed : UInt16],
+  result: UInt16,
+  body: (step (step (step (step (step (step (step (step mixed)))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: smear,
+  parameters: [low : UInt16],
+  result: UInt16,
+  body: (prim bit_and (prim bit_xor low (left low (4 : UInt32)) : UInt16) (255 : UInt16) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [nibbles : UInt16],
+  result: UInt16,
+  body: (prim bit_xor (prim bit_xor (left nibbles (8 : UInt32)) (left nibbles (3 : UInt32)) : UInt16) (right nibbles (4 : UInt32)) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: closedStep,
+  parameters: [mixed : UInt16],
+  result: UInt16,
+  body: (prim bit_xor (right mixed (8 : UInt32)) (place (smear (prim bit_and mixed (255 : UInt16) : UInt16))) : UInt16),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: byteStep,
+  parameters: [crc : UInt16, byte : UInt16],
+  result: UInt16,
+  body: (closedStep (prim bit_xor crc byte : UInt16)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: next,
+  parameters: [value : UInt16],
+  result: UInt16,
+  body: (match (prim checked_add value (1 : UInt16) : (Option UInt16))
+    | Option.none => value
+    | Option.some more => more),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: agreesFrom,
+  parameters: [fuel : Nat, mixed : UInt16],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (if (prim equal (closedStep mixed) (bitwiseStep mixed) : Bool) then (agreesFrom rest (next mixed)) else false)),
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: closed_form_is_bitwise_on_a_byte,
+  parameters: [],
+  statement: ((agreesFrom 256 (0 : UInt16)) = true),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: check_value,
+  parameters: [],
+  statement: ((byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (byteStep (0 : UInt16) (49 : UInt16)) (50 : UInt16)) (51 : UInt16)) (52 : UInt16)) (53 : UInt16)) (54 : UInt16)) (55 : UInt16)) (56 : UInt16)) (57 : UInt16)) = (8585 : UInt16)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

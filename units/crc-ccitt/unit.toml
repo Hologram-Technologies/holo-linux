@@ -1,0 +1,17 @@
+# The crc-ccitt unit's model, as the unit kit reads it.
+name = "crc-ccitt"
+module = "CrcCcitt"
+root = "KernelUnit.CrcCcitt.byteStep"
+# The step takes the value and one byte, each as this type, and answers the value.
+value = "u16"
+byte = "u16"
+
+# The algorithm's public definition: CRC-CCITT lowest bit first (the catalogue's CRC-16/KERMIT), x^16 + x^12 + x^5 + 1.
+# The model is written from these numbers and held to them, every value by every byte, in CI.
+[algorithm]
+kind = "crc"
+width = 16
+polynomial = 0x1021
+reflected = true
+# The nine characters 123456789 from a value of 0.
+check = 0x2189
