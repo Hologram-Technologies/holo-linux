@@ -1,0 +1,17 @@
+# The crc16 unit's model, as the unit kit reads it.
+name = "crc16"
+module = "Crc16"
+root = "KernelUnit.Crc16.byteStep"
+# The step takes the value and one byte, each as this type, and answers the value.
+value = "u16"
+byte = "u16"
+
+# The algorithm's public definition: CRC-16 lowest bit first (the catalogue's CRC-16/ARC), x^16 + x^15 + x^2 + 1.
+# The model is written from these numbers and held to them, every value by every byte, in CI.
+[algorithm]
+kind = "crc"
+width = 16
+polynomial = 0x8005
+reflected = true
+# The nine characters 123456789 from a value of 0.
+check = 0xBB3D
