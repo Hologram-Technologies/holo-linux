@@ -42,8 +42,12 @@ def load(units, name):
         if key not in unit:
             fail(f"{path}: `{key}` is not stated")
     algorithm = unit["algorithm"]
+    if algorithm.get("kind") == "half-md4":
+        if unit["value"] != "u64":
+            fail(f"{path}: the half-MD4 transform is given and answers two words to a u64")
+        return unit
     if algorithm.get("kind") != "crc":
-        fail(f"{path}: the only definition tested today is `crc`")
+        fail(f"{path}: the definitions tested today are `crc` and `half-md4`")
     for key in ("width", "polynomial", "reflected", "check"):
         if key not in algorithm:
             fail(f"{path}: the algorithm's `{key}` is not stated")
@@ -254,9 +258,138 @@ def new(units, name, module):
     write(os.path.join(root, "glossary", "unit.titles", "entries", "crc16.toml"), ENTRY)
 
 
+HALF_MD4 = """//! Holds the @NAME@ unit's projected transform to the half-MD4 transform, written again here.
+//! Written by the unit kit; nothing here is kernel code.
+//!
+//! The transform is MD4's (RFC 1320) cut down: four words of state, eight words of input, three
+//! rounds of eight steps with MD4's selection, majority and parity functions and its two round
+//! constants, the state added to what it was. This program computes it with 32-bit arithmetic,
+//! and compares it with the model LexLean projected, on inputs from one stated sequence.
+//! The model's other transform is the Tiny Encryption Algorithm's mixing (Wheeler and Needham,
+//! 1994) used as a hash: 16 rounds over two words of state, four words of input as the key, the
+//! state added to what it was. It is written again here too and compared on the same inputs.
+//! It writes every answer of the model to the file named first, low byte first.
+use std::io::Write;
+
+#[allow(dead_code, unused_attributes, unused_imports, clippy::all)]
+#[path = "@IDENT@_model.rs"]
+mod model;
+
+trait Answer {
+    fn answer(self) -> u64;
+}
+
+impl Answer for u64 {
+    fn answer(self) -> u64 {
+        self
+    }
+}
+
+impl<E: std::fmt::Debug> Answer for Result<u64, E> {
+    fn answer(self) -> u64 {
+        self.expect("the model's transform declares no way to fail")
+    }
+}
+
+const ORDER: [[usize; 8]; 3] = [[0, 1, 2, 3, 4, 5, 6, 7], [1, 3, 5, 7, 0, 2, 4, 6], [3, 7, 2, 6, 1, 5, 0, 4]];
+const TURNS: [[u32; 4]; 3] = [[3, 7, 11, @TURN@], [3, 5, 9, 13], [3, 9, 11, 15]];
+const ADDED: [u32; 3] = [0, 0x5A82_7999, 0x6ED9_EBA1];
+
+fn defined(state: [u32; 4], input: [u32; 8]) -> [u32; 4] {
+    let mut s = state;
+    for round in 0..3 {
+        for step in 0..8 {
+            // The word changed goes round: first, fourth, third, second.
+            let t = (4 - step % 4) % 4;
+            let (x, y, z) = (s[(t + 1) % 4], s[(t + 2) % 4], s[(t + 3) % 4]);
+            let mixed = match round {
+                0 => z ^ (x & (y ^ z)),
+                1 => (x & y) | (x & z) | (y & z),
+                _ => x ^ y ^ z,
+            };
+            s[t] = s[t]
+                .wrapping_add(mixed)
+                .wrapping_add(input[ORDER[round][step]])
+                .wrapping_add(ADDED[round])
+                .rotate_left(TURNS[round][step % 4]);
+        }
+    }
+    [0, 1, 2, 3].map(|i| state[i].wrapping_add(s[i]))
+}
+
+fn defined_other(state: [u32; 4], key: [u32; 8]) -> [u32; 2] {
+    let (mut b0, mut b1, mut sum) = (state[0], state[1], 0u32);
+    for _ in 0..16 {
+        sum = sum.wrapping_add(0x9E37_79B9);
+        b0 = b0.wrapping_add((b1 << 4).wrapping_add(key[0]) ^ b1.wrapping_add(sum) ^ (b1 >> 5).wrapping_add(key[1]));
+        b1 = b1.wrapping_add((b0 << 4).wrapping_add(key[2]) ^ b0.wrapping_add(sum) ^ (b0 >> 5).wrapping_add(key[3]));
+    }
+    [state[0].wrapping_add(b0), state[1].wrapping_add(b1)]
+}
+
+fn pack(upper: u32, lower: u32) -> u64 {
+    (u64::from(upper) << 32) | u64::from(lower)
+}
+
+fn main() {
+    let answers = std::env::args().nth(1).expect("usage: reference ANSWERS");
+    let mut written = Vec::new();
+    let mut x: u64 = 0x1234_5678_9ABC_DEF1;
+    let mut next = || {
+        x = x.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (x >> 32) as u32
+    };
+    let (mut compared, mut differ) = (0u64, 0u64);
+    for case in 0..200_000u32 {
+        let mut state = [0u32; 4];
+        let mut input = [0u32; 8];
+        // The first cases are the corners: all zero, all ones, one bit at a time.
+        match case {
+            0 => {}
+            1 => { state = [u32::MAX; 4]; input = [u32::MAX; 8]; }
+            2..=385 => { let bit = (case - 2) as usize; if bit < 128 { state[bit / 32] = 1 << (bit % 32) } else { input[(bit - 128) / 32] = 1 << (bit % 32) } }
+            _ => { for w in state.iter_mut() { *w = next() } for w in input.iter_mut() { *w = next() } }
+        }
+        let want = defined(state, input);
+        let (ab, cd) = (pack(state[0], state[1]), pack(state[2], state[3]));
+        let w = [pack(input[0], input[1]), pack(input[2], input[3]), pack(input[4], input[5]), pack(input[6], input[7])];
+        let first = model::run(0, ab, cd, w[0], w[1], w[2], w[3]).answer();
+        let second = model::run(1, ab, cd, w[0], w[1], w[2], w[3]).answer();
+        if first != pack(want[0], want[1]) || second != pack(want[2], want[3]) {
+            if differ < 5 {
+                println!("differs: case {case}: the model {first:#x} {second:#x}, written again {want:x?}");
+            }
+            differ += 1;
+        }
+        let other = model::run(2, ab, cd, w[0], w[1], w[2], w[3]).answer();
+        let want_other = defined_other(state, input);
+        if other != pack(want_other[0], want_other[1]) {
+            if differ < 5 {
+                println!("differs: case {case}: the model's other transform {other:#x}, written again {want_other:x?}");
+            }
+            differ += 1;
+        }
+        compared += 1;
+        written.extend_from_slice(&first.to_le_bytes());
+        written.extend_from_slice(&second.to_le_bytes());
+        written.extend_from_slice(&other.to_le_bytes());
+    }
+    println!("transforms compared: {compared}; differing: {differ}");
+    std::fs::File::create(&answers).expect("the answers' file").write_all(&written).expect("written");
+    if differ != 0 {
+        std::process::exit(1);
+    }
+}
+"""
+
+
 def reference(units, name, out, flip):
     unit = load(units, name)
     algorithm = unit["algorithm"]
+    if algorithm["kind"] == "half-md4":
+        # The planted defect: one turn of the transform written again is changed.
+        write(out, fill(HALF_MD4, {"NAME": name, "IDENT": name.replace("-", "_"), "TURN": 18 if flip else 19}))
+        return
     width = algorithm["width"]
     polynomial = algorithm["polynomial"] ^ (2 if flip else 0)
     digits = width // 4
