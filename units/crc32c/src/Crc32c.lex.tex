@@ -1,0 +1,85 @@
+\begin{lexlean}{Crc32c}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{unit.titles@1.0.0}
+\title{Cyclic redundancy check}
+\begin{semanticmodule}
+definition{
+  name: half,
+  parameters: [value : UInt32],
+  result: UInt32,
+  body: (match (prim shift_right value (1 : UInt32) : (Option UInt32))
+    | Option.none => value
+    | Option.some shifted => shifted),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [value : UInt32],
+  result: UInt32,
+  body: (if (prim equal (prim bit_and value (1 : UInt32) : UInt32) (1 : UInt32) : Bool) then (prim bit_xor (half value) (2197175160 : UInt32) : UInt32) else (half value)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: addByte,
+  parameters: [value : UInt32, byte : UInt32],
+  result: UInt32,
+  body: (step (step (step (step (step (step (step (step (prim bit_xor value byte : UInt32))))))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: word,
+  parameters: [kind : UInt32, value : UInt32, byte : UInt32],
+  result: UInt32,
+  body: (if (prim equal kind (0 : UInt32) : Bool) then (addByte value byte) else (if (prim equal kind (1 : UInt32) : Bool) then (prim bit_xor value (4294967295 : UInt32) : UInt32) else (4294967295 : UInt32))),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+theorem{
+  name: check_value,
+  parameters: [],
+  statement: ((word (1 : UInt32) (addByte (addByte (addByte (addByte (addByte (addByte (addByte (addByte (addByte (4294967295 : UInt32) (49 : UInt32)) (50 : UInt32)) (51 : UInt32)) (52 : UInt32)) (53 : UInt32)) (54 : UInt32)) (55 : UInt32)) (56 : UInt32)) (57 : UInt32)) (0 : UInt32)) = (3808858755 : UInt32)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: nothing_added,
+  parameters: [],
+  statement: ((word (1 : UInt32) (word (2 : UInt32) (0 : UInt32) (0 : UInt32)) (0 : UInt32)) = (0 : UInt32)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_word_adds_a_byte,
+  parameters: [],
+  statement: ((word (0 : UInt32) (4294967295 : UInt32) (49 : UInt32)) = (addByte (4294967295 : UInt32) (49 : UInt32))),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_word_finishes,
+  parameters: [],
+  statement: ((word (1 : UInt32) (486108540 : UInt32) (0 : UInt32)) = (3808858755 : UInt32)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_word_starts,
+  parameters: [],
+  statement: ((word (2 : UInt32) (0 : UInt32) (0 : UInt32)) = (4294967295 : UInt32)),
+  proof: decide{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

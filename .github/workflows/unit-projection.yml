@@ -39,9 +39,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        unit: [crc16]
+        unit: [crc16, crc32c]
         processor: [x86-64, arm64]
         include:
+          # What differs from one unit to the next: its model's file, the root projected, how
+          # many bytes its written answers are, and the constant the planted defect changes.
+          - unit: crc16
+            model: Crc16
+            root: KernelUnit.Crc16.byteStep
+            answers: "33554432"
+            constant: "49153"
+            changed: "49152"
+          - unit: crc32c
+            model: Crc32c
+            root: KernelUnit.Crc32c.word
+            answers: "67108864"
+            constant: "2197175160"
+            changed: "2197175161"
           # The x86-64 projection keeps the artifact name hologram-compute and the jobs below read.
           - processor: x86-64
             runner: ubuntu-24.04
@@ -77,7 +91,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat units/${{ matrix.unit }}/lean-toolchain)"
       - name: Check, verify and project
-        working-directory: units/crc16
+        working-directory: units/${{ matrix.unit }}
         run: |
           set -eu
           if [ ! -f lexlean.lock ]; then echo "::warning::no lexlean.lock is committed; locking here"; lexlean lock; fi
@@ -102,8 +116,8 @@ jobs:
           walk(doc)
           assert len(set(found)) == 1, found
           request = {"spec": "lexlean/production-request/2",
-                     "roots": [{"root": "KernelUnit.Crc16.byteStep",
-                                "package": {"name": "crc16_model", "version": "0.1.0"},
+                     "roots": [{"root": "${{ matrix.root }}",
+                                "package": {"name": "${{ matrix.unit }}_model", "version": "0.1.0"},
                                 "targets": [{"id": "rust-core", "digest": found[0]}]}]}
           json.dump(request, open("request.json", "w"), separators=(",", ":"))
           print(json.dumps(request))
@@ -113,16 +127,16 @@ jobs:
           test "$(echo "$bundle" | grep -c .)" = 1
           lexlean production verify-artifact "$bundle"
           python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r, indent=1)[:6000])' "$bundle/result.json"
-          lib="$bundle/packages/rust-core/crc16_model/src/lib.rs"
+          lib="$bundle/packages/rust-core/${{ matrix.unit }}_model/src/lib.rs"
           mkdir -p "$GITHUB_WORKSPACE/projected"
-          cp "$lib" "$GITHUB_WORKSPACE/projected/crc16_model.rs"
+          cp "$lib" "$GITHUB_WORKSPACE/projected/${{ matrix.unit }}_model.rs"
           cp "$bundle/result.json" "$GITHUB_WORKSPACE/projected/result.json"
           cp lexlean.lock "$GITHUB_WORKSPACE/projected/lexlean.lock"
           sha256sum "$GITHUB_WORKSPACE/projected/"*
-          wc -l "$GITHUB_WORKSPACE/projected/crc16_model.rs"
-          grep -n 'forbid(unsafe_code)' "$GITHUB_WORKSPACE/projected/crc16_model.rs"
+          wc -l "$GITHUB_WORKSPACE/projected/${{ matrix.unit }}_model.rs"
+          grep -n 'forbid(unsafe_code)' "$GITHUB_WORKSPACE/projected/${{ matrix.unit }}_model.rs"
           echo "--- the export"
-          grep -n -A12 'pub fn run' "$GITHUB_WORKSPACE/projected/crc16_model.rs"
+          grep -n -A12 'pub fn run' "$GITHUB_WORKSPACE/projected/${{ matrix.unit }}_model.rs"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -141,9 +155,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        unit: [crc16]
+        unit: [crc16, crc32c]
         processor: [x86-64, arm64]
         include:
+          # What differs from one unit to the next: its model's file, the root projected, how
+          # many bytes its written answers are, and the constant the planted defect changes.
+          - unit: crc16
+            model: Crc16
+            root: KernelUnit.Crc16.byteStep
+            answers: "33554432"
+            constant: "49153"
+            changed: "49152"
+          - unit: crc32c
+            model: Crc32c
+            root: KernelUnit.Crc32c.word
+            answers: "67108864"
+            constant: "2197175160"
+            changed: "2197175161"
           - processor: x86-64
             runner: ubuntu-24.04
             native: x86_64-unknown-linux-gnu
@@ -174,16 +202,16 @@ jobs:
         run: |
           set -eu
           mkdir -p out work
-          cp artifact/projected/crc16_model.rs units/${{ matrix.unit }}/arch/replay.rs units/${{ matrix.unit }}/arch/bare.rs work/
+          cp artifact/projected/${{ matrix.unit }}_model.rs units/${{ matrix.unit }}/arch/replay.rs units/${{ matrix.unit }}/arch/bare.rs work/
           # The names of what does not depend on a processor: the model, its lock, and the text
           # LexLean projected from it. The comparison job requires these equal on both runners.
           {
-            echo "model $(b3sum < units/${{ matrix.unit }}/src/Crc16.lex.tex | cut -d' ' -f1)"
+            echo "model $(b3sum < units/${{ matrix.unit }}/src/${{ matrix.model }}.lex.tex | cut -d' ' -f1)"
             echo "lock $(b3sum < units/${{ matrix.unit }}/lexlean.lock | cut -d' ' -f1)"
-            echo "projected-text $(b3sum < work/crc16_model.rs | cut -d' ' -f1)"
+            echo "projected-text $(b3sum < work/${{ matrix.unit }}_model.rs | cut -d' ' -f1)"
             echo "result $(b3sum < artifact/projected/result.json | cut -d' ' -f1)"
             # LexLean run on an arm64 processor, from the same model: its text and its result.
-            echo "projected-text-made-on-arm64 $(b3sum < artifact-arm64/projected/crc16_model.rs | cut -d' ' -f1)"
+            echo "projected-text-made-on-arm64 $(b3sum < artifact-arm64/projected/${{ matrix.unit }}_model.rs | cut -d' ' -f1)"
             echo "result-made-on-arm64 $(b3sum < artifact-arm64/projected/result.json | cut -d' ' -f1)"
           } | tee out/names.txt
           # What LexLean's own record says of this projection; read, not asserted.
@@ -214,26 +242,27 @@ jobs:
         run: |
           set -eu
           for target in x86_64-unknown-none aarch64-unknown-none; do
-            "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type lib --crate-name crc16_model --emit obj \
+            "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type lib --crate-name ${{ matrix.unit }}_model --emit obj \
               --target "$target" -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0 \
-              bare.rs -o "crc16_model-$target.o"
+              bare.rs -o "${{ matrix.unit }}_model-$target.o"
             echo "--- $target: what the object asks of anything else (must be nothing)"
-            nm -u "crc16_model-$target.o" | tee "undefined-$target.txt"
+            nm -u "${{ matrix.unit }}_model-$target.o" | tee "undefined-$target.txt"
             test ! -s "undefined-$target.txt"
-            nm --defined-only "crc16_model-$target.o" | grep -q ' T crc16_model_step$'
-            echo "object-$target $(b3sum < "crc16_model-$target.o" | cut -d' ' -f1)" | tee -a ../out/objects.txt
+            nm --defined-only "${{ matrix.unit }}_model-$target.o" | grep -q ' T ${{ matrix.unit }}_model_step$'
+            echo "object-$target $(b3sum < "${{ matrix.unit }}_model-$target.o" | cut -d' ' -f1)" | tee -a ../out/objects.txt
           done
           # The same crate for the other processor's Linux: compiled to an object, not linked.
           for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
-            "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type lib --crate-name crc16_model --emit obj \
+            "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type lib --crate-name ${{ matrix.unit }}_model --emit obj \
               --target "$target" -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0 \
-              bare.rs -o "crc16_model-$target.o"
-            file "crc16_model-$target.o" || true
-            echo "object-$target $(b3sum < "crc16_model-$target.o" | cut -d' ' -f1)" | tee -a ../out/objects.txt
+              bare.rs -o "${{ matrix.unit }}_model-$target.o"
+            file "${{ matrix.unit }}_model-$target.o" || true
+            echo "object-$target $(b3sum < "${{ matrix.unit }}_model-$target.o" | cut -d' ' -f1)" | tee -a ../out/objects.txt
           done
       - name: The unit's vectors, from the app's model
         run: |
           set -eu
+          if [ -f units/${{ matrix.unit }}/vectors.txt ]; then cp units/${{ matrix.unit }}/vectors.txt work/vectors.txt; cat work/vectors.txt; exit 0; fi
           # A crc16 question is the byte 7, the starting value in two bytes and the bytes to add;
           # the model's stated answer is the text `crc16 N`. Refusals are not the unit's vectors.
           python3 - <<'PY'
@@ -262,16 +291,17 @@ jobs:
             x86-64) file replay | grep -q 'x86-64'; test "$(uname -m)" = x86_64 ;;
           esac
           ./replay vectors.txt answers.bin | tee ../out/replay.txt
-          test "$(stat -c %s answers.bin)" = 33554432
+          test "$(stat -c %s answers.bin)" = ${{ matrix.answers }}
           echo "answers $(b3sum < answers.bin | cut -d' ' -f1)" | tee ../out/answers.txt
       - name: The replay fails when the model's text is changed
         working-directory: work
         run: |
           set -eu
-          # A planted defect: the constant added for a byte of odd parity (0xC001) changed by one in a copy of the projected text.
+          # A planted defect: one constant of the model (crc16: what a byte of odd parity adds,
+          # 0xC001; crc32c: the polynomial, 0x82F63B78) changed by one in a copy of the projected text.
           mkdir defect && cp replay.rs vectors.txt defect/
-          test "$(grep -c 49153 crc16_model.rs)" -ge 1
-          sed 's/49153/49152/g' crc16_model.rs > defect/crc16_model.rs
+          test "$(grep -c ${{ matrix.constant }} ${{ matrix.unit }}_model.rs)" -ge 1
+          sed 's/${{ matrix.constant }}/${{ matrix.changed }}/g' ${{ matrix.unit }}_model.rs > defect/${{ matrix.unit }}_model.rs
           ( cd defect && "$HOME/.cargo/bin/rustc" --edition 2021 --target "${{ matrix.native }}" -C opt-level=3 replay.rs -o replay )
           if ( cd defect && ./replay vectors.txt answers.bin ) > defect.txt 2>&1; then
             echo "the planted defect was not seen"; cat defect.txt; exit 1
@@ -293,7 +323,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        unit: [crc16]
+        unit: [crc16, crc32c]
+        include:
+          # What differs from one unit to the next: its model's file, the root projected, how
+          # many bytes its written answers are, and the constant the planted defect changes.
+          - unit: crc16
+            model: Crc16
+            root: KernelUnit.Crc16.byteStep
+            answers: "33554432"
+            constant: "49153"
+            changed: "49152"
+          - unit: crc32c
+            model: Crc32c
+            root: KernelUnit.Crc32c.word
+            answers: "67108864"
+            constant: "2197175160"
+            changed: "2197175161"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
@@ -316,31 +361,31 @@ jobs:
         run: |
           set -eu
           mkdir -p out work
-          cp artifact/projected/crc16_model.rs units/${{ matrix.unit }}/arch/bare.rs units/${{ matrix.unit }}/arch/replay.mjs work/
+          cp artifact/projected/${{ matrix.unit }}_model.rs units/${{ matrix.unit }}/arch/bare.rs units/${{ matrix.unit }}/arch/replay.mjs work/
           # The same lines, made the same way, as on the two processors: compared in the job below.
           {
-            echo "model $(b3sum < units/${{ matrix.unit }}/src/Crc16.lex.tex | cut -d' ' -f1)"
+            echo "model $(b3sum < units/${{ matrix.unit }}/src/${{ matrix.model }}.lex.tex | cut -d' ' -f1)"
             echo "lock $(b3sum < units/${{ matrix.unit }}/lexlean.lock | cut -d' ' -f1)"
-            echo "projected-text $(b3sum < work/crc16_model.rs | cut -d' ' -f1)"
+            echo "projected-text $(b3sum < work/${{ matrix.unit }}_model.rs | cut -d' ' -f1)"
             echo "result $(b3sum < artifact/projected/result.json | cut -d' ' -f1)"
-            echo "projected-text-made-on-arm64 $(b3sum < artifact-arm64/projected/crc16_model.rs | cut -d' ' -f1)"
+            echo "projected-text-made-on-arm64 $(b3sum < artifact-arm64/projected/${{ matrix.unit }}_model.rs | cut -d' ' -f1)"
             echo "result-made-on-arm64 $(b3sum < artifact-arm64/projected/result.json | cut -d' ' -f1)"
           } | tee out/names.txt
       - name: The crate, compiled and linked for wasm32
         working-directory: work
         run: |
           set -eu
-          flags="--edition 2021 --crate-name crc16_model --target wasm32-unknown-unknown -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0"
-          "$HOME/.cargo/bin/rustc" $flags --crate-type lib --emit obj bare.rs -o crc16_model-wasm32-unknown-unknown.o
-          "$HOME/.cargo/bin/rustc" $flags --crate-type cdylib -C strip=symbols bare.rs -o crc16_model.wasm
-          ls -l crc16_model-wasm32-unknown-unknown.o crc16_model.wasm
-          wasm2wat crc16_model.wasm | tee ../out/module.wat
+          flags="--edition 2021 --crate-name ${{ matrix.unit }}_model --target wasm32-unknown-unknown -C opt-level=3 -C codegen-units=1 -C panic=abort -C debuginfo=0"
+          "$HOME/.cargo/bin/rustc" $flags --crate-type lib --emit obj bare.rs -o ${{ matrix.unit }}_model-wasm32-unknown-unknown.o
+          "$HOME/.cargo/bin/rustc" $flags --crate-type cdylib -C strip=symbols bare.rs -o ${{ matrix.unit }}_model.wasm
+          ls -l ${{ matrix.unit }}_model-wasm32-unknown-unknown.o ${{ matrix.unit }}_model.wasm
+          wasm2wat ${{ matrix.unit }}_model.wasm | tee ../out/module.wat
           # The module asks for nothing and gives its memory and the step.
           test "$(grep -c '(import ' ../out/module.wat || true)" = 0
-          grep -q '(export "crc16_model_step" (func' ../out/module.wat
+          grep -q '(export "${{ matrix.unit }}_model_step" (func' ../out/module.wat
           {
-            echo "object-wasm32-unknown-unknown $(b3sum < crc16_model-wasm32-unknown-unknown.o | cut -d' ' -f1)"
-            echo "module-wasm32-unknown-unknown $(b3sum < crc16_model.wasm | cut -d' ' -f1)"
+            echo "object-wasm32-unknown-unknown $(b3sum < ${{ matrix.unit }}_model-wasm32-unknown-unknown.o | cut -d' ' -f1)"
+            echo "module-wasm32-unknown-unknown $(b3sum < ${{ matrix.unit }}_model.wasm | cut -d' ' -f1)"
           } | tee ../out/objects.txt
       - name: What the crate's WORK counter lowers to on wasm32
         working-directory: work
@@ -348,17 +393,17 @@ jobs:
           set -eu
           # The projected text declares `static WORK: AtomicU64` with `tick` (fetch_add, Relaxed)
           # and `work` (load, Relaxed). Count the calls of tick in the text: its definition is one.
-          echo "tick( appears $(grep -c 'tick(' crc16_model.rs) time(s) in the projected text"
+          echo "tick( appears $(grep -c 'tick(' ${{ matrix.unit }}_model.rs) time(s) in the projected text"
           # The step's module above: does it hold the counter at all?
           if grep -q 'atomic' ../out/module.wat; then echo "the step's module uses atomic instructions"; exit 1; fi
           # A probe that exports tick and work, to see what they become when they are used.
           cat > probe.rs <<'RS'
           #![no_std]
           #[allow(dead_code, unused_attributes, unused_imports, clippy::all)]
-          #[path = "crc16_model.rs"]
+          #[path = "${{ matrix.unit }}_model.rs"]
           mod model;
-          #[no_mangle] pub extern "C" fn crc16_model_tick(units: u64) { model::tick(units) }
-          #[no_mangle] pub extern "C" fn crc16_model_work() -> u64 { model::work() }
+          #[no_mangle] pub extern "C" fn ${{ matrix.unit }}_model_tick(units: u64) { model::tick(units) }
+          #[no_mangle] pub extern "C" fn ${{ matrix.unit }}_model_work() -> u64 { model::work() }
           #[panic_handler] fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
           RS
           "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type cdylib --target wasm32-unknown-unknown \
@@ -368,6 +413,7 @@ jobs:
       - name: The unit's vectors, from the app's model
         run: |
           set -eu
+          if [ -f units/${{ matrix.unit }}/vectors.txt ]; then cp units/${{ matrix.unit }}/vectors.txt work/vectors.txt; cat work/vectors.txt; exit 0; fi
           python3 - <<'PY'
           import re
           text = open("app/src/Contract.lex.tex").read()
@@ -387,19 +433,19 @@ jobs:
         working-directory: work
         run: |
           set -eu
-          node replay.mjs crc16_model.wasm vectors.txt answers.bin | tee ../out/replay.txt
-          test "$(stat -c %s answers.bin)" = 33554432
+          node replay.mjs ${{ matrix.unit }}_model.wasm vectors.txt answers.bin | tee ../out/replay.txt
+          test "$(stat -c %s answers.bin)" = ${{ matrix.answers }}
           echo "answers $(b3sum < answers.bin | cut -d' ' -f1)" | tee ../out/answers.txt
       - name: The replay fails when the model's text is changed
         working-directory: work
         run: |
           set -eu
           mkdir defect && cp bare.rs replay.mjs vectors.txt defect/
-          test "$(grep -c 49153 crc16_model.rs)" -ge 1
-          sed 's/49153/49152/g' crc16_model.rs > defect/crc16_model.rs
+          test "$(grep -c ${{ matrix.constant }} ${{ matrix.unit }}_model.rs)" -ge 1
+          sed 's/${{ matrix.constant }}/${{ matrix.changed }}/g' ${{ matrix.unit }}_model.rs > defect/${{ matrix.unit }}_model.rs
           ( cd defect && "$HOME/.cargo/bin/rustc" --edition 2021 --crate-type cdylib --target wasm32-unknown-unknown \
-              -C opt-level=3 -C panic=abort bare.rs -o crc16_model.wasm )
-          if ( cd defect && node replay.mjs crc16_model.wasm vectors.txt answers.bin ) > defect.txt 2>&1; then
+              -C opt-level=3 -C panic=abort bare.rs -o ${{ matrix.unit }}_model.wasm )
+          if ( cd defect && node replay.mjs ${{ matrix.unit }}_model.wasm vectors.txt answers.bin ) > defect.txt 2>&1; then
             echo "the planted defect was not seen"; cat defect.txt; exit 1
           fi
           tail -3 defect.txt
@@ -410,17 +456,21 @@ jobs:
           path: out/
 
   same:
-    name: One model, one text, the same answers on both processors and wasm32
+    name: ${{ matrix.unit }}, one model, one text, the same answers on both processors and wasm32
     needs: [processor, wasm32]
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [crc16, crc32c]
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: processor-crc16-*
+          pattern: processor-${{ matrix.unit }}-*
           path: runs
       - run: |
           set -eu
-          x=runs/processor-crc16-x86-64 a=runs/processor-crc16-arm64
+          x=runs/processor-${{ matrix.unit }}-x86-64 a=runs/processor-${{ matrix.unit }}-arm64
           echo "== the model, its lock, the projected text and LexLean's result: one name each, on both runners"
           cat "$a/names.txt"
           cmp "$x/names.txt" "$a/names.txt"
@@ -436,7 +486,7 @@ jobs:
           echo "== the vectors: the same lines on both processors"
           cat "$a/replay.txt"
           cmp "$x/replay.txt" "$a/replay.txt"
-          echo "== every answer of the step (16,777,216 of them): one name on both processors"
+          echo "== the step's written answers (16,777,216 of them): one name on both processors"
           cat "$x/answers.txt" "$a/answers.txt"
           cmp "$x/answers.txt" "$a/answers.txt"
           echo "== only the compiled object differs by processor"
@@ -446,7 +496,7 @@ jobs:
             test "$(grep '^object-x86_64-unknown-none ' "$file" | cut -d' ' -f2)" != "$(grep '^object-aarch64-unknown-none ' "$file" | cut -d' ' -f2)"
           done
           echo "== wasm32: the same names, the same vector lines and the same step answers"
-          w=runs/processor-crc16-wasm32
+          w=runs/processor-${{ matrix.unit }}-wasm32
           cmp "$x/names.txt" "$w/names.txt"
           cmp "$x/replay.txt" "$w/replay.txt"
           cat "$w/answers.txt"
