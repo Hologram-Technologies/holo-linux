@@ -17,9 +17,9 @@ definition{
 
 definition{
   name: judgeCall,
-  parameters: [original : Nat, model : Nat, outside : Bool, globalsWithImports : Bool, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
+  parameters: [original : Nat, model : Nat, outside : Bool, globalsWithImports : Bool, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool, withImports : Bool],
   result: Nat,
-  body: (if (original =? 5) then (verdictDiffer) else (if outside then (verdictNoClaim) else (if globalsWithImports then (verdictNoClaim) else (if (original =? 2) then (verdictNoClaim) else (if (original =? 1) then (if (model =? 0) then (verdictNoClaim) else (if (model =? 1) then (verdictAgree) else (verdictDiffer))) else (if (original =? 3) then (if (model =? 0) then (verdictTrapped) else (verdictHarness)) else (if (original =? 4) then (if (model =? 0) then (verdictTrapped) else (verdictDiffer)) else (if (model =? 0) then (verdictNoClaim) else (if (model =? 1) then (verdictDiffer) else (judgeReturned intoData valueSame windowsSame globalsSame))))))))))
+  body: (if (original =? 5) then (verdictDiffer) else (if outside then (verdictNoClaim) else (if globalsWithImports then (verdictNoClaim) else (if (original =? 2) then (verdictNoClaim) else (if (original =? 6) then (verdictNoClaim) else (if (withImports && ((original =? 3) || (original =? 4))) then (verdictNoClaim) else (if (original =? 1) then (if (model =? 0) then (verdictNoClaim) else (if (model =? 1) then (verdictAgree) else (verdictDiffer))) else (if (original =? 3) then (if (model =? 0) then (verdictTrapped) else (verdictHarness)) else (if (original =? 4) then (if (model =? 0) then (verdictTrapped) else (verdictDiffer)) else (if (model =? 0) then (verdictNoClaim) else (if (model =? 1) then (verdictDiffer) else (judgeReturned intoData valueSame windowsSame globalsSame))))))))))))
 }
 
 
@@ -27,7 +27,7 @@ definition{
   name: breaksValueDefectSeen,
   parameters: [model : Nat, windowsSame : Bool, globalsSame : Bool],
   result: Bool,
-  body: ((model =? 2) && (not ((judgeCall 0 model false false false false windowsSame globalsSame) =? (verdictDiffer))))
+  body: ((model =? 2) && (not ((judgeCall 0 model false false false false windowsSame globalsSame false) =? (verdictDiffer))))
 }
 
 definition{
@@ -49,7 +49,7 @@ definition{
   name: breaksMemoryDefectSeen,
   parameters: [valueSame : Bool, globalsSame : Bool],
   result: Bool,
-  body: (not ((judgeCall 0 2 false false false valueSame false globalsSame) =? (verdictDiffer)))
+  body: (not ((judgeCall 0 2 false false false valueSame false globalsSame false) =? (verdictDiffer)))
 }
 
 definition{
@@ -71,7 +71,7 @@ definition{
   name: breaksGlobalDefectSeen,
   parameters: [valueSame : Bool, windowsSame : Bool],
   result: Bool,
-  body: (not ((judgeCall 0 2 false false false valueSame windowsSame false) =? (verdictDiffer)))
+  body: (not ((judgeCall 0 2 false false false valueSame windowsSame false false) =? (verdictDiffer)))
 }
 
 definition{
@@ -93,7 +93,7 @@ definition{
   name: breaksSilentNeverAgrees,
   parameters: [original : Nat, outside : Bool, globalsWithImports : Bool, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
   result: Bool,
-  body: ((judgeCall original 0 outside globalsWithImports intoData valueSame windowsSame globalsSame) =? (verdictAgree))
+  body: ((judgeCall original 0 outside globalsWithImports intoData valueSame windowsSame globalsSame false) =? (verdictAgree))
 }
 
 definition{
@@ -115,7 +115,7 @@ definition{
   name: breaksSegvNeverDiffers,
   parameters: [model : Nat, outside : Bool, globalsWithImports : Bool, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
   result: Bool,
-  body: ((judgeCall 3 model outside globalsWithImports intoData valueSame windowsSame globalsSame) =? (verdictDiffer))
+  body: ((judgeCall 3 model outside globalsWithImports intoData valueSame windowsSame globalsSame false) =? (verdictDiffer))
 }
 
 definition{
@@ -137,7 +137,7 @@ definition{
   name: breaksDataAddressNoClaim,
   parameters: [valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
   result: Bool,
-  body: (not ((judgeCall 0 2 false false true valueSame windowsSame globalsSame) =? (verdictNoClaim)))
+  body: (not ((judgeCall 0 2 false false true valueSame windowsSame globalsSame false) =? (verdictNoClaim)))
 }
 
 definition{
@@ -151,6 +151,50 @@ theorem{
   name: aPointerIntoTheModelsOwnDataClaimsNothing,
   parameters: [],
   statement: ((everyDataAddressNoClaim) = true),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: breaksDeathWithImportsNoClaim,
+  parameters: [original : Nat, model : Nat, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
+  result: Bool,
+  body: (not ((judgeCall original model false false intoData valueSame windowsSame globalsSame true) =? (verdictNoClaim)))
+}
+
+definition{
+  name: everyDeathWithImportsNoClaim,
+  parameters: [],
+  result: Bool,
+  body: ((not (breaksDeathWithImportsNoClaim 3 0 true true true true)) && ((not (breaksDeathWithImportsNoClaim 3 0 true true true false)) && ((not (breaksDeathWithImportsNoClaim 3 0 true true false true)) && ((not (breaksDeathWithImportsNoClaim 3 0 true true false false)) && ((not (breaksDeathWithImportsNoClaim 3 0 true false true true)) && ((not (breaksDeathWithImportsNoClaim 3 0 true false true false)) && ((not (breaksDeathWithImportsNoClaim 3 0 true false false true)) && ((not (breaksDeathWithImportsNoClaim 3 0 true false false false)) && ((not (breaksDeathWithImportsNoClaim 3 0 false true true true)) && ((not (breaksDeathWithImportsNoClaim 3 0 false true true false)) && ((not (breaksDeathWithImportsNoClaim 3 0 false true false true)) && ((not (breaksDeathWithImportsNoClaim 3 0 false true false false)) && ((not (breaksDeathWithImportsNoClaim 3 0 false false true true)) && ((not (breaksDeathWithImportsNoClaim 3 0 false false true false)) && ((not (breaksDeathWithImportsNoClaim 3 0 false false false true)) && ((not (breaksDeathWithImportsNoClaim 3 0 false false false false)) && ((not (breaksDeathWithImportsNoClaim 3 1 true true true true)) && ((not (breaksDeathWithImportsNoClaim 3 1 true true true false)) && ((not (breaksDeathWithImportsNoClaim 3 1 true true false true)) && ((not (breaksDeathWithImportsNoClaim 3 1 true true false false)) && ((not (breaksDeathWithImportsNoClaim 3 1 true false true true)) && ((not (breaksDeathWithImportsNoClaim 3 1 true false true false)) && ((not (breaksDeathWithImportsNoClaim 3 1 true false false true)) && ((not (breaksDeathWithImportsNoClaim 3 1 true false false false)) && ((not (breaksDeathWithImportsNoClaim 3 1 false true true true)) && ((not (breaksDeathWithImportsNoClaim 3 1 false true true false)) && ((not (breaksDeathWithImportsNoClaim 3 1 false true false true)) && ((not (breaksDeathWithImportsNoClaim 3 1 false true false false)) && ((not (breaksDeathWithImportsNoClaim 3 1 false false true true)) && ((not (breaksDeathWithImportsNoClaim 3 1 false false true false)) && ((not (breaksDeathWithImportsNoClaim 3 1 false false false true)) && ((not (breaksDeathWithImportsNoClaim 3 1 false false false false)) && ((not (breaksDeathWithImportsNoClaim 3 2 true true true true)) && ((not (breaksDeathWithImportsNoClaim 3 2 true true true false)) && ((not (breaksDeathWithImportsNoClaim 3 2 true true false true)) && ((not (breaksDeathWithImportsNoClaim 3 2 true true false false)) && ((not (breaksDeathWithImportsNoClaim 3 2 true false true true)) && ((not (breaksDeathWithImportsNoClaim 3 2 true false true false)) && ((not (breaksDeathWithImportsNoClaim 3 2 true false false true)) && ((not (breaksDeathWithImportsNoClaim 3 2 true false false false)) && ((not (breaksDeathWithImportsNoClaim 3 2 false true true true)) && ((not (breaksDeathWithImportsNoClaim 3 2 false true true false)) && ((not (breaksDeathWithImportsNoClaim 3 2 false true false true)) && ((not (breaksDeathWithImportsNoClaim 3 2 false true false false)) && ((not (breaksDeathWithImportsNoClaim 3 2 false false true true)) && ((not (breaksDeathWithImportsNoClaim 3 2 false false true false)) && ((not (breaksDeathWithImportsNoClaim 3 2 false false false true)) && ((not (breaksDeathWithImportsNoClaim 3 2 false false false false)) && ((not (breaksDeathWithImportsNoClaim 4 0 true true true true)) && ((not (breaksDeathWithImportsNoClaim 4 0 true true true false)) && ((not (breaksDeathWithImportsNoClaim 4 0 true true false true)) && ((not (breaksDeathWithImportsNoClaim 4 0 true true false false)) && ((not (breaksDeathWithImportsNoClaim 4 0 true false true true)) && ((not (breaksDeathWithImportsNoClaim 4 0 true false true false)) && ((not (breaksDeathWithImportsNoClaim 4 0 true false false true)) && ((not (breaksDeathWithImportsNoClaim 4 0 true false false false)) && ((not (breaksDeathWithImportsNoClaim 4 0 false true true true)) && ((not (breaksDeathWithImportsNoClaim 4 0 false true true false)) && ((not (breaksDeathWithImportsNoClaim 4 0 false true false true)) && ((not (breaksDeathWithImportsNoClaim 4 0 false true false false)) && ((not (breaksDeathWithImportsNoClaim 4 0 false false true true)) && ((not (breaksDeathWithImportsNoClaim 4 0 false false true false)) && ((not (breaksDeathWithImportsNoClaim 4 0 false false false true)) && ((not (breaksDeathWithImportsNoClaim 4 0 false false false false)) && ((not (breaksDeathWithImportsNoClaim 4 1 true true true true)) && ((not (breaksDeathWithImportsNoClaim 4 1 true true true false)) && ((not (breaksDeathWithImportsNoClaim 4 1 true true false true)) && ((not (breaksDeathWithImportsNoClaim 4 1 true true false false)) && ((not (breaksDeathWithImportsNoClaim 4 1 true false true true)) && ((not (breaksDeathWithImportsNoClaim 4 1 true false true false)) && ((not (breaksDeathWithImportsNoClaim 4 1 true false false true)) && ((not (breaksDeathWithImportsNoClaim 4 1 true false false false)) && ((not (breaksDeathWithImportsNoClaim 4 1 false true true true)) && ((not (breaksDeathWithImportsNoClaim 4 1 false true true false)) && ((not (breaksDeathWithImportsNoClaim 4 1 false true false true)) && ((not (breaksDeathWithImportsNoClaim 4 1 false true false false)) && ((not (breaksDeathWithImportsNoClaim 4 1 false false true true)) && ((not (breaksDeathWithImportsNoClaim 4 1 false false true false)) && ((not (breaksDeathWithImportsNoClaim 4 1 false false false true)) && ((not (breaksDeathWithImportsNoClaim 4 1 false false false false)) && ((not (breaksDeathWithImportsNoClaim 4 2 true true true true)) && ((not (breaksDeathWithImportsNoClaim 4 2 true true true false)) && ((not (breaksDeathWithImportsNoClaim 4 2 true true false true)) && ((not (breaksDeathWithImportsNoClaim 4 2 true true false false)) && ((not (breaksDeathWithImportsNoClaim 4 2 true false true true)) && ((not (breaksDeathWithImportsNoClaim 4 2 true false true false)) && ((not (breaksDeathWithImportsNoClaim 4 2 true false false true)) && ((not (breaksDeathWithImportsNoClaim 4 2 true false false false)) && ((not (breaksDeathWithImportsNoClaim 4 2 false true true true)) && ((not (breaksDeathWithImportsNoClaim 4 2 false true true false)) && ((not (breaksDeathWithImportsNoClaim 4 2 false true false true)) && ((not (breaksDeathWithImportsNoClaim 4 2 false true false false)) && ((not (breaksDeathWithImportsNoClaim 4 2 false false true true)) && ((not (breaksDeathWithImportsNoClaim 4 2 false false true false)) && ((not (breaksDeathWithImportsNoClaim 4 2 false false false true)) && (not (breaksDeathWithImportsNoClaim 4 2 false false false false)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+theorem{
+  name: anOriginalThatDiesWithImportsClaimsNothing,
+  parameters: [],
+  statement: ((everyDeathWithImportsNoClaim) = true),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: breaksStubNoClaim,
+  parameters: [model : Nat, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool, withImports : Bool],
+  result: Bool,
+  body: (not ((judgeCall 6 model false false intoData valueSame windowsSame globalsSame withImports) =? (verdictNoClaim)))
+}
+
+definition{
+  name: everyStubNoClaim,
+  parameters: [],
+  result: Bool,
+  body: ((not (breaksStubNoClaim 0 true true true true true)) && ((not (breaksStubNoClaim 0 true true true true false)) && ((not (breaksStubNoClaim 0 true true true false true)) && ((not (breaksStubNoClaim 0 true true true false false)) && ((not (breaksStubNoClaim 0 true true false true true)) && ((not (breaksStubNoClaim 0 true true false true false)) && ((not (breaksStubNoClaim 0 true true false false true)) && ((not (breaksStubNoClaim 0 true true false false false)) && ((not (breaksStubNoClaim 0 true false true true true)) && ((not (breaksStubNoClaim 0 true false true true false)) && ((not (breaksStubNoClaim 0 true false true false true)) && ((not (breaksStubNoClaim 0 true false true false false)) && ((not (breaksStubNoClaim 0 true false false true true)) && ((not (breaksStubNoClaim 0 true false false true false)) && ((not (breaksStubNoClaim 0 true false false false true)) && ((not (breaksStubNoClaim 0 true false false false false)) && ((not (breaksStubNoClaim 0 false true true true true)) && ((not (breaksStubNoClaim 0 false true true true false)) && ((not (breaksStubNoClaim 0 false true true false true)) && ((not (breaksStubNoClaim 0 false true true false false)) && ((not (breaksStubNoClaim 0 false true false true true)) && ((not (breaksStubNoClaim 0 false true false true false)) && ((not (breaksStubNoClaim 0 false true false false true)) && ((not (breaksStubNoClaim 0 false true false false false)) && ((not (breaksStubNoClaim 0 false false true true true)) && ((not (breaksStubNoClaim 0 false false true true false)) && ((not (breaksStubNoClaim 0 false false true false true)) && ((not (breaksStubNoClaim 0 false false true false false)) && ((not (breaksStubNoClaim 0 false false false true true)) && ((not (breaksStubNoClaim 0 false false false true false)) && ((not (breaksStubNoClaim 0 false false false false true)) && ((not (breaksStubNoClaim 0 false false false false false)) && ((not (breaksStubNoClaim 1 true true true true true)) && ((not (breaksStubNoClaim 1 true true true true false)) && ((not (breaksStubNoClaim 1 true true true false true)) && ((not (breaksStubNoClaim 1 true true true false false)) && ((not (breaksStubNoClaim 1 true true false true true)) && ((not (breaksStubNoClaim 1 true true false true false)) && ((not (breaksStubNoClaim 1 true true false false true)) && ((not (breaksStubNoClaim 1 true true false false false)) && ((not (breaksStubNoClaim 1 true false true true true)) && ((not (breaksStubNoClaim 1 true false true true false)) && ((not (breaksStubNoClaim 1 true false true false true)) && ((not (breaksStubNoClaim 1 true false true false false)) && ((not (breaksStubNoClaim 1 true false false true true)) && ((not (breaksStubNoClaim 1 true false false true false)) && ((not (breaksStubNoClaim 1 true false false false true)) && ((not (breaksStubNoClaim 1 true false false false false)) && ((not (breaksStubNoClaim 1 false true true true true)) && ((not (breaksStubNoClaim 1 false true true true false)) && ((not (breaksStubNoClaim 1 false true true false true)) && ((not (breaksStubNoClaim 1 false true true false false)) && ((not (breaksStubNoClaim 1 false true false true true)) && ((not (breaksStubNoClaim 1 false true false true false)) && ((not (breaksStubNoClaim 1 false true false false true)) && ((not (breaksStubNoClaim 1 false true false false false)) && ((not (breaksStubNoClaim 1 false false true true true)) && ((not (breaksStubNoClaim 1 false false true true false)) && ((not (breaksStubNoClaim 1 false false true false true)) && ((not (breaksStubNoClaim 1 false false true false false)) && ((not (breaksStubNoClaim 1 false false false true true)) && ((not (breaksStubNoClaim 1 false false false true false)) && ((not (breaksStubNoClaim 1 false false false false true)) && ((not (breaksStubNoClaim 1 false false false false false)) && ((not (breaksStubNoClaim 2 true true true true true)) && ((not (breaksStubNoClaim 2 true true true true false)) && ((not (breaksStubNoClaim 2 true true true false true)) && ((not (breaksStubNoClaim 2 true true true false false)) && ((not (breaksStubNoClaim 2 true true false true true)) && ((not (breaksStubNoClaim 2 true true false true false)) && ((not (breaksStubNoClaim 2 true true false false true)) && ((not (breaksStubNoClaim 2 true true false false false)) && ((not (breaksStubNoClaim 2 true false true true true)) && ((not (breaksStubNoClaim 2 true false true true false)) && ((not (breaksStubNoClaim 2 true false true false true)) && ((not (breaksStubNoClaim 2 true false true false false)) && ((not (breaksStubNoClaim 2 true false false true true)) && ((not (breaksStubNoClaim 2 true false false true false)) && ((not (breaksStubNoClaim 2 true false false false true)) && ((not (breaksStubNoClaim 2 true false false false false)) && ((not (breaksStubNoClaim 2 false true true true true)) && ((not (breaksStubNoClaim 2 false true true true false)) && ((not (breaksStubNoClaim 2 false true true false true)) && ((not (breaksStubNoClaim 2 false true true false false)) && ((not (breaksStubNoClaim 2 false true false true true)) && ((not (breaksStubNoClaim 2 false true false true false)) && ((not (breaksStubNoClaim 2 false true false false true)) && ((not (breaksStubNoClaim 2 false true false false false)) && ((not (breaksStubNoClaim 2 false false true true true)) && ((not (breaksStubNoClaim 2 false false true true false)) && ((not (breaksStubNoClaim 2 false false true false true)) && ((not (breaksStubNoClaim 2 false false true false false)) && ((not (breaksStubNoClaim 2 false false false true true)) && ((not (breaksStubNoClaim 2 false false false true false)) && ((not (breaksStubNoClaim 2 false false false false true)) && (not (breaksStubNoClaim 2 false false false false false)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+theorem{
+  name: anOriginalStoppedAtAStubClaimsNothing,
+  parameters: [],
+  statement: ((everyStubNoClaim) = true),
   proof: decide{},
   axioms: []
 }
