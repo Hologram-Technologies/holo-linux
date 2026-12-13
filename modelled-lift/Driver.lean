@@ -160,7 +160,7 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   -- this code only reads the line, lays memory, runs the model and measures what judgeCall is given
   let verdictOf (n : Nat) : Verdict :=
     if n == 0 then .agree else if n == 1 then .differ else if n == 2 then .noClaim else if n == 3 then .trapped else .harness
-  let malformed := verdictOf (judgeCall 5 0 false false false false false false)
+  let malformed := verdictOf (judgeCall 5 0 false false false false false false false)
   let w := ((line.splitOn " ").filter (· ≠ "")).toArray
   if w.size < 7 then return malformed
   let ret := w[4]!
@@ -216,15 +216,19 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   let imports : Imports := byKey.map (fun (sym, key, count) => (key, answerOf recs regs sym count))
   let answer := entry.run gs before callbacks imports fuel args
   -- the original: 0 returned, 1 trap:ill, 2 faulted outside every window, 3 trap:segv, 4 another trap
+  -- 6 stopped at a stub: a callee from another unit the harness does not have, so nothing was compared
   let original : Nat :=
     if ret == "trap:unread" || ret == "trap:unwritten" then 2
+    else if ret == "trap:stub" then 6
     else if ret == "trap:ill" then 1
     else if ret == "trap:segv" then 3
     else if ret.startsWith "trap:" then 4 else 0
   let globalsWithImports := entry.globals > 0 && !entry.imports.isEmpty
+  -- an original that died on a signal other than SIGILL lost the calls it recorded: with imports, no claim
+  let withImports := !entry.imports.isEmpty
   match answer with
-  | none => return verdictOf (judgeCall original 0 outside globalsWithImports false false false false)
-  | some Ran.trapped => return verdictOf (judgeCall original 1 outside globalsWithImports false false false false)
+  | none => return verdictOf (judgeCall original 0 outside globalsWithImports false false false false withImports)
+  | some Ran.trapped => return verdictOf (judgeCall original 1 outside globalsWithImports false false false false withImports)
   | some (Ran.returned m v) =>
     -- a returned pointer into the unit's constant data is compared by the bytes it points to;
     -- without them, an address the model placed in its own data says nothing of the original's
@@ -233,7 +237,7 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
       | some want => bytesAt m v.toNat want
       | none => if entry.returns == 0 then true else v.toNat % 2 ^ entry.returns == hexNat ret % 2 ^ entry.returns
     let globalsSame := windowsMatch m (globalsAt.map (fun (addr, _, now) => (addr, now)))
-    return verdictOf (judgeCall original 2 outside globalsWithImports intoData value (windowsMatch m afterWindows) globalsSame)
+    return verdictOf (judgeCall original 2 outside globalsWithImports intoData value (windowsMatch m afterWindows) globalsSame withImports)
 
 def main (args : List String) : IO UInt32 := do
   let name := args.headD ""
