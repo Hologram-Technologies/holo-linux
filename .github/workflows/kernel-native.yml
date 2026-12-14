@@ -293,6 +293,59 @@ jobs:
             cmd=$(sed -n "$(basename "$d" | sed 's/.*-//')p" "parts/$(basename "$d" | sed 's/-.*//')" 2>/dev/null || true)
             [ -n "$cmd" ] && echo "${cmd#$PWD/linux/}" > "$o/unit" || true
           done
+          # One row per unit, by content: what was lifted, by what, into which model, and what the
+          # driver judged. Each label is blake3 of a file's bytes: a content label, not an address
+          # in a chain. For calls it is blake3 of the list of every calls file's label and name.
+          python3 - <<'EOF'
+          import glob, json, os, re, subprocess
+          def labels(paths):
+              out = {}
+              for at in range(0, len(paths), 500):
+                  for line in subprocess.run(["b3sum", "--"] + paths[at:at + 500], capture_output=True, text=True, check=True).stdout.splitlines():
+                      out[line[66:]] = "blake3:" + line[:64]
+              return out
+          units = sorted(d for d in glob.glob("published/*") if os.path.isdir(d))
+          want = []
+          for d in units:
+              unit = open(os.path.join(d, "unit")).read().strip() if os.path.exists(os.path.join(d, "unit")) else ""
+              m = re.match(r"^(.*/)?\.(.+)\.o\.cmd$", unit)
+              source = os.path.join("linux", (m.group(1) or "") + m.group(2) + ".c") if m else ""
+              want += [f for f in (source, os.path.join("linux", unit) if unit else "", os.path.join(d, "emitted.lex"), os.path.join(d, "lifted.json"), os.path.join(d, "verdicts")) if f and os.path.isfile(f)]
+              want += sorted(glob.glob(os.path.join(d, "calls", "*.calls")))
+          label = labels(want)
+          with open("published/manifest.jsonl", "w") as out:
+              for d in units:
+                  unit = open(os.path.join(d, "unit")).read().strip() if os.path.exists(os.path.join(d, "unit")) else ""
+                  m = re.match(r"^(.*/)?\.(.+)\.o\.cmd$", unit)
+                  source = (m.group(1) or "") + m.group(2) + ".c" if m else ""
+                  counts = {}
+                  if os.path.exists(os.path.join(d, "verdicts")):
+                      for line in open(os.path.join(d, "verdicts"), errors="replace"):
+                          for key, value in re.findall(r"(calls|agree|differ|no-claim|trapped|harness-segv) (\d+)", line):
+                              counts[key] = counts.get(key, 0) + int(value)
+                  calls = sorted(glob.glob(os.path.join(d, "calls", "*.calls")))
+                  listing = "".join("%s  %s\n" % (label[f][7:], os.path.basename(f)) for f in calls)
+                  planted = open(os.path.join(d, "planted")).read().split() if os.path.exists(os.path.join(d, "planted")) else []
+                  row = {
+                      "folder": os.path.basename(d),
+                      "source": {"repository": "torvalds/linux", "commit": os.environ["LINUX_COMMIT"], "unit": source,
+                                 "unit_label": label.get(os.path.join("linux", source)), "command_label": label.get(os.path.join("linux", unit))},
+                      "lifter": {"repository": "UOR-Foundation/UORC", "commit": os.environ["UORC_COMMIT"]},
+                      "driver": {"repository": os.environ["GITHUB_REPOSITORY"], "commit": os.environ["GITHUB_SHA"]},
+                      "target": "lexlean-model",
+                      "model_label": label.get(os.path.join(d, "emitted.lex")),
+                      "stage": open(os.path.join(d, "stage")).read().strip() if os.path.exists(os.path.join(d, "stage")) else "load",
+                      "evidence": {"kind": "tested on sampled calls, not proved",
+                                   "records_label": label.get(os.path.join(d, "lifted.json")),
+                                   "calls_label": ("blake3:" + subprocess.run(["b3sum"], input=listing, capture_output=True, text=True, check=True).stdout[:64]) if calls else None,
+                                   "verdicts_label": label.get(os.path.join(d, "verdicts")),
+                                   "counts": counts,
+                                   "planted_defect": {"function": planted[1], "caught": planted[0] == "caught"} if len(planted) == 2 else None},
+                      "licence": "GPL-2.0-only",
+                  }
+                  out.write(json.dumps(row, sort_keys=True) + "\n")
+          print("manifest rows: %d" % len(units))
+          EOF
           cat > published/NOTICE <<NOTICE
           LexLean models lifted from the Linux kernel, torvalds/linux at $LINUX_COMMIT,
           configuration B, by UORC $UORC_COMMIT, checked by LexLean $LEXLEAN_TAG, and judged
@@ -304,6 +357,10 @@ jobs:
           driver's counts per function, planted the planted defect's outcome and planted.out the
           driver's output on it, calls (for judged units) the recorded calls, and
           the .err and .out files what each stage printed.
+          manifest.jsonl has one row per unit: the kernel commit and unit, the lifter and driver
+          commits, and blake3 labels of the unit's source, its models, records, calls and verdicts,
+          with the driver's counts. A label is of a file's bytes. The counts are tests on sampled
+          calls, not proofs.
           NOTICE
           echo "published: $(ls published | wc -l) units"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
