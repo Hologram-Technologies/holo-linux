@@ -185,20 +185,22 @@ jobs:
                 [ $(( $(date +%s) - start )) -lt 12000 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
                 n=$((n+1)); d="$PWD/work/$(basename "$p")-$n"; mkdir -p "$d"
                 stage() { echo "$1" > "$d/stage"; }
+                # a stage that failed and printed nothing: its exit status is the reason (124 is the time limit)
+                quiet() { [ -s "$d/why" ] || echo "exit $1 with no message" > "$d/why"; }
                 stage load
-                timeout 120 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { tail -1 "$d/emitted.err" > "$d/why"; continue; }
+                timeout 120 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
                 grep -q '^definition{' "$d/emitted.lex" || { stage none; continue; }
                 stage agree
-                timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; continue; }
+                timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?; { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; quiet $rc; continue; }
                 stage check
                 cp -r "$lift/project" "$d/p"; rm -rf "$d/p/.lexlean" "$d/p/.lake"; mkdir -p "$d/p/src"
                 python3 "$lift/module.py" "$d/p/src/Lifted.lex.tex" "$d/emitted.lex"
-                ( cd "$d/p" && timeout 600 lexlean check ) > "$d/check.out" 2>&1 || { grep -m1 -E 'error' "$d/check.out" > "$d/why" || true; continue; }
+                ( cd "$d/p" && timeout 600 lexlean check ) > "$d/check.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/check.out" > "$d/why" || true; quiet $rc; continue; }
                 ( cd "$d/p" && lexlean lean-modules ) > "$d/lean-modules.json"
                 stage build
                 python3 "$lift/workspace.py" "$d/lean-modules.json" "$d/lifted.json" "$d/w" > /dev/null
                 python3 plant.py "$d/w/Table.lean"
-                ( cd "$d/w" && timeout 900 lake build modelled ) > "$d/lake.out" 2>&1 || { grep -m1 -E 'error' "$d/lake.out" > "$d/why" || true; rm -rf "$d/w" "$d/p"; continue; }
+                ( cd "$d/w" && timeout 900 lake build modelled ) > "$d/lake.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/lake.out" > "$d/why" || true; quiet $rc; rm -rf "$d/w" "$d/p"; continue; }
                 stage judged
                 bin=$(find "$d/w" -path '*/.lake/build/bin/modelled' -type f | head -1)
                 : > "$d/verdicts"
