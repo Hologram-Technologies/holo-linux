@@ -171,6 +171,10 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   let outside := recs.any (·.outside)
   -- each global the model names: g:ADDRESS:BEFORE:AFTER, in the order of its g_ parameters
   let globalWords := (rest.filter (·.startsWith "g:")).map (·.splitOn ":")
+  -- 7: an original that stopped ended its process before its globals were shown; a model that
+  -- names globals has nothing to be laid on, so nothing was compared (as in the C lifter's own judge)
+  if entry.globals > 0 && globalWords.isEmpty && ret.startsWith "trap:" then
+    return verdictOf (judgeCall 7 0 false false false false false false false)
   if globalWords.length != entry.globals || globalWords.any (·.length != 4) then return malformed
   let globalsAt := globalWords.map (fun g => (hexNat g[1]!, bytesFrom g[2]!, bytesFrom g[3]!))
   let retBytes := (rest.find? (·.startsWith "ret-bytes:")).map (fun s => bytesFrom (String.mk (s.toList.drop 10)))
