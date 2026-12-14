@@ -7,7 +7,7 @@ name: Kernel native
 # functions natively, as a user-space program compiled under the unit's own flags, recording
 # each call (agree --cmd --calls). The driver then judges every recorded call by judgeCall,
 # the verdict model of judge.lex. The log holds counts, verdict words and masked first lines;
-# the models, calls and verdicts are published as the artifact kernel-native-models, which is
+# the models, calls and verdicts are published as the artifacts kernel-native-models-0 to -7 (one per part), which are
 # derived from the kernel and so GPL-2.0-only. Nothing of the kernel is committed here.
 # Hand-written and trusted, not generated: this workflow, kernel-native/tree.sh, and the driver.
 run-name: "Kernel native · ${{ github.ref_name }} · ${{ github.sha }}"
@@ -44,8 +44,14 @@ env:
 
 jobs:
   native:
-    name: Every unit beside its models, natively
+    name: Every unit beside its models, natively (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-24.04
+    # The units are dealt into eight parts, one job each: one job alone did not reach a third of
+    # them in its time.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
     container: debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0  # trixie-slim, by digest
     timeout-minutes: 350
     env:
@@ -146,6 +152,8 @@ jobs:
             if head -1 "$f" | grep -q -E ' -c -o [^ ]+ [^ ]+\.c( |$)'; then echo "$PWD/$f" >> c.cmds; fi
           done < all.cmds
           echo "saved commands: $(wc -l < all.cmds); of C units: $(wc -l < c.cmds)"
+          awk -v part="${{ matrix.part }}" 'NR % 8 == part' c.cmds > mine.cmds && mv mine.cmds c.cmds
+          echo "of them in this part: $(wc -l < c.cmds)"
       - name: Every unit, four at once
         timeout-minutes: 270
         run: |
@@ -173,6 +181,8 @@ jobs:
           for p in parts/p??; do
             ( set +e; n=0
               while read -r cmd; do
+                # no unit is started after 200 minutes: the step ends by itself, with nothing left running
+                [ $(( $(date +%s) - start )) -lt 12000 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
                 n=$((n+1)); d="$PWD/work/$(basename "$p")-$n"; mkdir -p "$d"
                 stage() { echo "$1" > "$d/stage"; }
                 stage load
@@ -366,7 +376,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
-          name: kernel-native-models
+          name: kernel-native-models-${{ matrix.part }}
           path: published
           retention-days: 90
       - name: Nothing of the kernel is kept
