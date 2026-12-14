@@ -20,7 +20,8 @@ differ. A run with a miss fails.
 ## What a result means
 
 Agreement is on the calls the run sampled. It is a test, not a proof. A call where the original
-stopped at a stubbed callee, or died with imports, is no claim. A function is called certified
+stopped at a stubbed callee, died with imports, or stopped before the globals its model
+names were shown, is no claim. A function is called certified
 only when all three hold: LexLean checked its model, every recorded call agrees, and a planted
 defect in it was caught.
 
