@@ -37,6 +37,6 @@ Hand-written and trusted, not generated and not proved: the workflow, `tree.sh`,
 ## Licence of what the run publishes
 
 Nothing of the kernel is committed to this repository. The run's artifacts,
-`kernel-native-models-0` to `-7` (the units are dealt into eight parts), hold models, recorded calls and verdicts derived from the kernel's
+`kernel-native-models-0` to `-11` (the units are dealt into twelve parts), hold models, recorded calls and verdicts derived from the kernel's
 source. They are licensed as the kernel is, GPL-2.0-only, and the artifact's NOTICE names the
 torvalds/linux commit.

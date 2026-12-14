@@ -7,7 +7,7 @@ name: Kernel native
 # functions natively, as a user-space program compiled under the unit's own flags, recording
 # each call (agree --cmd --calls). The driver then judges every recorded call by judgeCall,
 # the verdict model of judge.lex. The log holds counts, verdict words and masked first lines;
-# the models, calls and verdicts are published as the artifacts kernel-native-models-0 to -7 (one per part), which are
+# the models, calls and verdicts are published as the artifacts kernel-native-models-0 to -11 (one per part), which are
 # derived from the kernel and so GPL-2.0-only. Nothing of the kernel is committed here.
 # Hand-written and trusted, not generated: this workflow, kernel-native/tree.sh, and the driver.
 run-name: "Kernel native · ${{ github.ref_name }} · ${{ github.sha }}"
@@ -34,7 +34,7 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: fa38b559a44b140b1db7cd7b5c0f488046ad06c2
+  UORC_COMMIT: 11fddfc088b9aa8ffd6cfef14cf7ed0106f2d003
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -44,14 +44,14 @@ env:
 
 jobs:
   native:
-    name: Every unit beside its models, natively (part ${{ matrix.part }} of 8)
+    name: Every unit beside its models, natively (part ${{ matrix.part }} of 12)
     runs-on: ubuntu-24.04
-    # The units are dealt into eight parts, one job each: one job alone did not reach a third of
+    # The units are dealt into twelve parts, one job each: one job alone did not reach a third of
     # them in its time.
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     container: debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0  # trixie-slim, by digest
     timeout-minutes: 350
     env:
@@ -152,7 +152,7 @@ jobs:
             if head -1 "$f" | grep -q -E ' -c -o [^ ]+ [^ ]+\.c( |$)'; then echo "$PWD/$f" >> c.cmds; fi
           done < all.cmds
           echo "saved commands: $(wc -l < all.cmds); of C units: $(wc -l < c.cmds)"
-          awk -v part="${{ matrix.part }}" 'NR % 8 == part' c.cmds > mine.cmds && mv mine.cmds c.cmds
+          awk -v part="${{ matrix.part }}" 'NR % 12 == part' c.cmds > mine.cmds && mv mine.cmds c.cmds
           echo "of them in this part: $(wc -l < c.cmds)"
       - name: Every unit, four at once
         timeout-minutes: 270
@@ -187,8 +187,9 @@ jobs:
                 stage() { echo "$1" > "$d/stage"; }
                 # a stage that failed and printed nothing: its exit status is the reason (124 is the time limit)
                 quiet() { [ -s "$d/why" ] || echo "exit $1 with no message" > "$d/why"; }
+                # ten minutes to read a unit: beside three other workers' Lean builds, two were not enough for 541 units
                 stage load
-                timeout 120 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
+                timeout 600 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
                 grep -q '^definition{' "$d/emitted.lex" || { stage none; continue; }
                 stage agree
                 timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?; { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; quiet $rc; continue; }
