@@ -192,7 +192,11 @@ jobs:
                 timeout 600 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
                 grep -q '^definition{' "$d/emitted.lex" || { stage none; continue; }
                 stage agree
-                timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?; { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; quiet $rc; continue; }
+                timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?
+                  # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
+                  # It is kept, and the unit goes on to the driver, which judges the same calls.
+                  if [ "$rc" = 1 ] && tail -1 "$d/agree.out" | grep -q -E 'calls: agree [0-9]+, differ [1-9]'; then tail -1 "$d/agree.out" > "$d/lifter-differs"
+                  else { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; quiet $rc; continue; fi; }
                 stage check
                 cp -r "$lift/project" "$d/p"; rm -rf "$d/p/.lexlean" "$d/p/.lake"; mkdir -p "$d/p/src"
                 python3 "$lift/module.py" "$d/p/src/Lifted.lex.tex" "$d/emitted.lex"
@@ -281,6 +285,16 @@ jobs:
           print("judged calls where the original trapped on ud2 (agree there means both trapped): %d" % ill)
           for name in sorted(differing)[:25]:
               print("differs: " + name)
+          # the lifter's own judge (its evaluator, not Lean) on the same calls: a unit it saw a differing call in
+          own = []
+          for f in sorted(glob.glob("work/*/lifter-differs")):
+              for line in open(os.path.join(os.path.dirname(f), "agree.out"), errors="replace"):
+                  m = re.match(r"^([A-Za-z_][A-Za-z_0-9]*): agree \d+, differ ([1-9]\d*)", line)
+                  if m:
+                      own.append((m.group(1), int(m.group(2))))
+          print("by the lifter's own judge: units with a differing call %d, functions %d, calls %d" % (len(glob.glob("work/*/lifter-differs")), len(own), sum(n for _, n in own)))
+          for name, n in sorted(own)[:25]:
+              print("differs by the lifter's judge: %s (%d)" % (name, n))
           print("planted defects: caught %d, missed %d" % (len(planted["caught"]), len(planted["missed"])))
           for name in sorted(planted["missed"])[:25]:
               print("planted defect missed: " + name)
@@ -301,7 +315,7 @@ jobs:
           for d in work/*; do
             [ -d "$d" ] || continue
             o="published/$(basename "$d")"; mkdir -p "$o"
-            for f in stage why emitted.lex lifted.json verdicts planted planted.out emitted.err agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
+            for f in stage why emitted.lex lifted.json verdicts planted planted.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
             [ -d "$d/calls" ] && [ "$(cat "$d/stage" 2>/dev/null)" = judged ] && cp -r "$d/calls" "$o/" || true
             cmd=$(sed -n "$(basename "$d" | sed 's/.*-//')p" "parts/$(basename "$d" | sed 's/-.*//')" 2>/dev/null || true)
             [ -n "$cmd" ] && echo "${cmd#$PWD/linux/}" > "$o/unit" || true
@@ -369,7 +383,8 @@ jobs:
           why what stopped it, emitted.lex the models, lifted.json their records, verdicts the
           driver's counts per function, planted the planted defect's outcome and planted.out the
           driver's output on it, calls (for judged units) the recorded calls, and
-          the .err and .out files what each stage printed.
+          the .err and .out files what each stage printed. lifter-differs, where present, is the
+          lifter's own judge's count for a unit in which it saw a differing call.
           manifest.jsonl has one row per unit: the kernel commit and unit, the lifter and driver
           commits, and blake3 labels of the unit's source, its models, records, calls and verdicts,
           with the driver's counts. A label is of a file's bytes. The counts are tests on sampled
