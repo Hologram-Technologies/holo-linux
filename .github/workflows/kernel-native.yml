@@ -332,7 +332,7 @@ jobs:
                                  "unit_label": label.get(os.path.join("linux", source)), "command_label": label.get(os.path.join("linux", unit))},
                       "lifter": {"repository": "UOR-Foundation/UORC", "commit": os.environ["UORC_COMMIT"]},
                       "driver": {"repository": os.environ["GITHUB_REPOSITORY"], "commit": os.environ["GITHUB_SHA"]},
-                      "target": "lexlean-model",
+                      "output": "lexlean-model",
                       "model_label": label.get(os.path.join(d, "emitted.lex")),
                       "stage": open(os.path.join(d, "stage")).read().strip() if os.path.exists(os.path.join(d, "stage")) else "load",
                       "evidence": {"kind": "tested on sampled calls, not proved",
