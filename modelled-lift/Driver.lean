@@ -184,7 +184,7 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   let ret := w[4]!
   let regs := ((w[6]!.splitOn ",").map hexNat).toArray
   let rest := w.toList.drop 7
-  let windowWords := rest.filter (fun s => !s.startsWith "call:" && !s.startsWith "imp:" && !s.startsWith "ret-bytes:" && !s.startsWith "fault:" && !s.startsWith "read:" && !s.startsWith "g:")
+  let windowWords := rest.filter (fun s => !s.startsWith "call:" && !s.startsWith "imp:" && !s.startsWith "ret-bytes:" && !s.startsWith "fault:" && !s.startsWith "read:" && !s.startsWith "g:" && s != "watched")
   let recs := (rest.filter (·.startsWith "imp:")).filterMap parseImp
   let outside := recs.any (·.outside)
   -- each global the model names: g:ADDRESS:BEFORE:AFTER, in the order of its g_ parameters
@@ -246,7 +246,9 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
     else if ret == "trap:ill" then 1
     else if ret == "trap:segv" then 3
     else if ret.startsWith "trap:" then 4 else 0
-  let globalsWithImports := entry.globals > 0 && !entry.imports.isEmpty
+  -- a callee may write a global, which its record does not keep. `watched` says the recorder looked: every callee
+  -- left the globals the model names as they were, or its record is outside. Without the word, no claim
+  let globalsWithImports := globalsNotWatched (decide (entry.globals > 0)) (!entry.imports.isEmpty) (rest.contains "watched")
   -- an original that died on a signal other than SIGILL lost the calls it recorded: with imports, no claim
   let withImports := !entry.imports.isEmpty
   match answer with

@@ -220,3 +220,54 @@ theorem{
   proof: decide{},
   axioms: []
 }
+
+definition{
+  name: globalsNotWatched,
+  parameters: [hasGlobals : Bool, withImports : Bool, watched : Bool],
+  result: Bool,
+  body: (hasGlobals && (withImports && (not watched)))
+}
+
+definition{
+  name: breaksUnwatchedNoClaim,
+  parameters: [model : Nat, intoData : Bool, valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
+  result: Bool,
+  body: (not ((judgeCall 0 model false (globalsNotWatched true true false) intoData valueSame windowsSame globalsSame true) =? (verdictNoClaim)))
+}
+
+definition{
+  name: everyUnwatchedNoClaim,
+  parameters: [],
+  result: Bool,
+  body: ((not (breaksUnwatchedNoClaim 0 true true true true)) && ((not (breaksUnwatchedNoClaim 0 true true true false)) && ((not (breaksUnwatchedNoClaim 0 true true false true)) && ((not (breaksUnwatchedNoClaim 0 true true false false)) && ((not (breaksUnwatchedNoClaim 0 true false true true)) && ((not (breaksUnwatchedNoClaim 0 true false true false)) && ((not (breaksUnwatchedNoClaim 0 true false false true)) && ((not (breaksUnwatchedNoClaim 0 true false false false)) && ((not (breaksUnwatchedNoClaim 0 false true true true)) && ((not (breaksUnwatchedNoClaim 0 false true true false)) && ((not (breaksUnwatchedNoClaim 0 false true false true)) && ((not (breaksUnwatchedNoClaim 0 false true false false)) && ((not (breaksUnwatchedNoClaim 0 false false true true)) && ((not (breaksUnwatchedNoClaim 0 false false true false)) && ((not (breaksUnwatchedNoClaim 0 false false false true)) && ((not (breaksUnwatchedNoClaim 0 false false false false)) && ((not (breaksUnwatchedNoClaim 1 true true true true)) && ((not (breaksUnwatchedNoClaim 1 true true true false)) && ((not (breaksUnwatchedNoClaim 1 true true false true)) && ((not (breaksUnwatchedNoClaim 1 true true false false)) && ((not (breaksUnwatchedNoClaim 1 true false true true)) && ((not (breaksUnwatchedNoClaim 1 true false true false)) && ((not (breaksUnwatchedNoClaim 1 true false false true)) && ((not (breaksUnwatchedNoClaim 1 true false false false)) && ((not (breaksUnwatchedNoClaim 1 false true true true)) && ((not (breaksUnwatchedNoClaim 1 false true true false)) && ((not (breaksUnwatchedNoClaim 1 false true false true)) && ((not (breaksUnwatchedNoClaim 1 false true false false)) && ((not (breaksUnwatchedNoClaim 1 false false true true)) && ((not (breaksUnwatchedNoClaim 1 false false true false)) && ((not (breaksUnwatchedNoClaim 1 false false false true)) && ((not (breaksUnwatchedNoClaim 1 false false false false)) && ((not (breaksUnwatchedNoClaim 2 true true true true)) && ((not (breaksUnwatchedNoClaim 2 true true true false)) && ((not (breaksUnwatchedNoClaim 2 true true false true)) && ((not (breaksUnwatchedNoClaim 2 true true false false)) && ((not (breaksUnwatchedNoClaim 2 true false true true)) && ((not (breaksUnwatchedNoClaim 2 true false true false)) && ((not (breaksUnwatchedNoClaim 2 true false false true)) && ((not (breaksUnwatchedNoClaim 2 true false false false)) && ((not (breaksUnwatchedNoClaim 2 false true true true)) && ((not (breaksUnwatchedNoClaim 2 false true true false)) && ((not (breaksUnwatchedNoClaim 2 false true false true)) && ((not (breaksUnwatchedNoClaim 2 false true false false)) && ((not (breaksUnwatchedNoClaim 2 false false true true)) && ((not (breaksUnwatchedNoClaim 2 false false true false)) && ((not (breaksUnwatchedNoClaim 2 false false false true)) && (not (breaksUnwatchedNoClaim 2 false false false false)))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+theorem{
+  name: aCallWhoseGlobalsWereNotWatchedClaimsNothing,
+  parameters: [],
+  statement: ((everyUnwatchedNoClaim) = true),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: breaksWatchedDefectSeen,
+  parameters: [valueSame : Bool, windowsSame : Bool, globalsSame : Bool],
+  result: Bool,
+  body: (not ((judgeCall 0 2 false (globalsNotWatched true true true) false valueSame windowsSame globalsSame true) =? (verdictDiffer)))
+}
+
+definition{
+  name: everyWatchedDefectSeen,
+  parameters: [],
+  result: Bool,
+  body: ((not (breaksWatchedDefectSeen true true false)) && ((not (breaksWatchedDefectSeen true false true)) && ((not (breaksWatchedDefectSeen true false false)) && ((not (breaksWatchedDefectSeen false true true)) && ((not (breaksWatchedDefectSeen false true false)) && ((not (breaksWatchedDefectSeen false false true)) && (not (breaksWatchedDefectSeen false false false))))))))
+}
+
+theorem{
+  name: aDifferenceInAWatchedCallIsSeen,
+  parameters: [],
+  statement: ((everyWatchedDefectSeen) = true),
+  proof: decide{},
+  axioms: []
+}
