@@ -203,11 +203,12 @@ jobs:
                 quiet() { [ -s "$d/why" ] || echo "exit $1 with no message" > "$d/why"; }
                 # fifteen minutes to read a unit, and as long to compare it: the comparison reads the unit again,
                 # and with five minutes 290 units that had been read did not get through it
+                # each in at most 5 GB of address space: in run 49511157943 the files beside a greedy one stalled for twenty minutes
                 stage load
-                timeout 900 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
+                ( ulimit -v 5000000; exec timeout 900 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" ) || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
                 grep -q '^definition{' "$d/emitted.lex" || { stage none; continue; }
                 stage agree
-                timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?
+                ( ulimit -v 5000000; exec timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" ) || { rc=$?
                   # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
                   # It is kept, and the unit goes on to the driver, which judges the same calls.
                   if [ "$rc" = 1 ] && tail -1 "$d/agree.out" | grep -q -E 'calls: agree [0-9]+, differ [1-9]'; then tail -1 "$d/agree.out" > "$d/lifter-differs"

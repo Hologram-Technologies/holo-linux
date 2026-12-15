@@ -8,10 +8,61 @@ comparison that counts. It is here so that a mistake in the lifter shows in seco
 """
 import re
 import sys
+from collections.abc import Mapping
 
 TOKEN = re.compile(r"=>|:=|-?\d+|[A-Za-z_][\w.]*|[()\[\]{}|;:,*]")
 WIDTH = {"UInt8": 8, "UInt16": 16, "UInt32": 32, "UInt64": 64}
 NONE = ("Option.none",)
+
+
+class Held(Mapping):
+    """A map that an insert leaves as it was. The newest version holds the one table; an older one holds what
+    to change back, and takes the table over when it is read (Baker's method). A copy of the whole memory for
+    each byte a loop stores would be held by every round of the loop until it ends: gigabytes."""
+    ABSENT = object()
+
+    def __init__(self, table, key=None, value=None, newer=None):
+        self.table, self.key, self.value, self.newer = table, key, value, newer
+
+    def insert(self, key, value):
+        table = self.open()
+        old = table.get(key, Held.ABSENT)
+        table[key] = value
+        made = Held(table)
+        self.table, self.key, self.value, self.newer = None, key, old, made
+        return made
+
+    def open(self):
+        """The table as this version has it."""
+        if self.table is None:
+            path = [self]
+            while path[-1].table is None:
+                path.append(path[-1].newer)
+            for older, newer in zip(reversed(path[:-1]), reversed(path[1:])):
+                table, key = newer.table, older.key
+                now = table.get(key, Held.ABSENT)
+                if older.value is Held.ABSENT:
+                    del table[key]
+                else:
+                    table[key] = older.value
+                newer.table, newer.key, newer.value, newer.newer = None, key, now, older
+                older.table, older.key, older.value, older.newer = table, None, None, None
+        return self.table
+
+    def __getitem__(self, key):
+        return self.open()[key]
+
+    def __contains__(self, key):
+        return key in self.open()
+
+    def get(self, key, default=None):
+        return self.open().get(key, default)
+
+    def __iter__(self):
+        return iter(self.open())
+
+    def __len__(self):
+        return len(self.open())
 
 
 class Stream:
@@ -250,9 +301,8 @@ class Machine:
         if operation == "map_lookup":
             return ("Option.some", values[0][values[1]]) if values[1] in values[0] else NONE
         if operation == "map_insert":
-            changed = dict(values[0])
-            changed[values[1]] = values[2]
-            return changed
+            before = values[0] if isinstance(values[0], Held) else Held(dict(values[0]))
+            return before.insert(values[1], values[2])
         if operation == "to_nat":
             return values[0]
         raise ValueError(operation)
