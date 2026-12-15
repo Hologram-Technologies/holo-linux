@@ -48,6 +48,21 @@ def windowsMatch (m : Memory) (windows : List (Nat × Array Nat)) : Bool :=
     (List.range after.size).all fun i =>
       LexLeanCollections.mapLookup m (base + i).toUInt64 == some after[i]!.toUInt8
 
+/-- Whether the eight bytes at an address hold one the model made up: of its constant data, or of a
+frame (the original's data and frames are elsewhere). -/
+def madeAddress (m : Memory) (at_ : Nat) : Bool :=
+  let held := (List.range 8).map fun k => LexLeanCollections.mapLookup m (at_ + k).toUInt64
+  let value := ((List.range 8).zip held).foldl (fun acc (k, b) => acc + (b.map (·.toNat)).getD 0 * 256 ^ k) 0
+  held.all (·.isSome) && 0x100000000000 <= value && value < 0x400000000000
+
+/-- Some byte differs from the original's, and every one that does is a byte of an address the
+model made up. Any other byte that differs makes this false. -/
+def onlyMadeAddressesDiffer (m : Memory) (windows : List (Nat × Array Nat)) : Bool :=
+  let wrong := windows.flatMap fun (base, after) =>
+    ((List.range after.size).filter fun i =>
+      LexLeanCollections.mapLookup m (base + i).toUInt64 != some after[i]!.toUInt8).map (base + ·)
+  !wrong.isEmpty && wrong.all fun a => (List.range 8).any fun k => k <= a && madeAddress m (a - k)
+
 /-- One call the function made across a call boundary, as the direct step recorded it:
 `imp:S:kind:a0,..,a5:writes:ret`. kind is `real` (the original in the unit answered) or `stub`
 (a generated answer). An argument is its value in hex, or `*HEX` for a pointer into memory no
@@ -99,7 +114,9 @@ points at), its writes laid on the memory (a window's at the tested function's a
 have is answered `trapped`, so the line is judged differ: the model made a call the kernel did
 not. Where a recorded call could be the same but a `*HEX` span covers bytes the model's memory
 does not hold (an out-parameter the caller never wrote), the answer is `none`: no claim, never
-a match on bytes the model did not give. Pure: two identical calls get one answer. -/
+a match on bytes the model did not give. Pure: two identical calls get one answer, so where the
+recording answered the same question in two ways (the callee read memory the record does not show)
+the answer is `none` too: which of them this call had is not known. -/
 def answerOf (recs : List ImpRec) (regs : Array Nat) (sym : String) (count : Nat) : Import :=
   fun m a b c d e f =>
     let args := #[a.toNat, b.toNat, c.toNat, d.toNat, e.toNat, f.toNat]
@@ -120,9 +137,10 @@ def answerOf (recs : List ImpRec) (regs : Array Nat) (sym : String) (count : Nat
         | some true, x => x
         | none, _ => none) (some true)
     let ours := recs.filter (·.sym == sym)
-    match ours.find? (fun r => same r == some true) with
-    | none => if ours.any (fun r => (same r).isNone) then none else some Ran.trapped
-    | some r =>
+    match ours.filter (fun r => same r == some true) with
+    | [] => if ours.any (fun r => (same r).isNone) then none else some Ran.trapped
+    | r :: more =>
+      if more.any (fun q => q.ret != r.ret || q.writes != r.writes || q.argWrites != r.argWrites) then none else
       let laid := r.writes.foldl (fun acc (w, o, bs) => insertAll acc (regs.getD w 0 + o) bs) m
       let after := r.argWrites.foldl (fun acc (k, o, bs) => insertAll acc (args.getD k 0 + o) bs) laid
       some (Ran.returned after r.ret.toUInt64)
@@ -240,7 +258,10 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
     let value := match retBytes with
       | some want => bytesAt m v.toNat want
       | none => if entry.returns == 0 then true else v.toNat % 2 ^ entry.returns == hexNat ret % 2 ^ entry.returns
-    let globalsSame := windowsMatch m (globalsAt.map (fun (addr, _, now) => (addr, now)))
+    let globalsAfter := globalsAt.map (fun (addr, _, now) => (addr, now))
+    let globalsSame := windowsMatch m globalsAfter
+    -- the same holds of such an address left in memory, when the value is the original's and nothing else differs
+    let intoData := intoData || (value && onlyMadeAddressesDiffer m (afterWindows ++ globalsAfter))
     return verdictOf (judgeCall original 2 outside globalsWithImports intoData value (windowsMatch m afterWindows) globalsSame withImports)
 
 def main (args : List String) : IO UInt32 := do
