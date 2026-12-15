@@ -18,11 +18,8 @@ on:
     paths:
       - ".github/workflows/kernel-native.yml"
       - "kernel-native/**"
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/kernel-native.yml"
-      - "kernel-native/**"
+  # Not on a push to main: a pull request's run is of the tree as merged, and a second run of the same tree would
+  # hold twelve machines for hours and show nothing new. If main moved meanwhile, start one by hand.
 
 permissions:
   contents: read
@@ -199,9 +196,9 @@ jobs:
               sleep 30
             done ) > machine.log 2>&1 &
           watcher=$!
-          # one unit, read, compared, checked, built and judged: the saved command, then the folder for its results
+          # one unit, read, compared, checked, built and judged: the saved command, the folder for its results, and in how many parts to compare
           one() {
-                set +e; cmd=$1; d=$2; mkdir -p "$d"
+                set +e; cmd=$1; d=$2; parts=$3; mkdir -p "$d"
                 stage() { echo "$1" > "$d/stage"; echo "$1 $(date +%s)" >> "$d/stages"; }
                 # a stage that failed and printed nothing: its exit status is the reason (124 is the time limit)
                 quiet() { [ -s "$d/why" ] || echo "exit $1 with no message" > "$d/why"; }
@@ -212,11 +209,22 @@ jobs:
                 ( ulimit -v 5000000; exec timeout 900 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" ) || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; return; }
                 grep -q '^definition{' "$d/emitted.lex" || { stage none; return; }
                 stage agree
-                ( ulimit -v 5000000; exec timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" ) || { rc=$?
+                # in as many parts as asked, each with its own fifteen minutes: one slow function costs its own part only.
+                # A part that stopped is named in parts-stopped, and the unit counts as judged in part.
+                k=0; compared=0
+                while [ $k -lt "$parts" ]; do
+                  ( ulimit -v 5000000; exec timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" --part "$k/$parts" > "$d/part.out" 2> "$d/part.err" ); rc=$?
+                  cat "$d/part.out" >> "$d/agree.out"; cat "$d/part.err" >> "$d/agree.err"
                   # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
                   # It is kept, and the unit goes on to the driver, which judges the same calls.
-                  if [ "$rc" = 1 ] && tail -1 "$d/agree.out" | grep -q -E 'calls: agree [0-9]+, differ [1-9]'; then tail -1 "$d/agree.out" > "$d/lifter-differs"
-                  else { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; quiet $rc; return; fi; }
+                  if [ $rc = 0 ]; then compared=$((compared+1))
+                  elif [ $rc = 1 ] && tail -1 "$d/part.out" | grep -q -E 'calls: agree [0-9]+, differ [1-9]'; then tail -1 "$d/part.out" >> "$d/lifter-differs"; compared=$((compared+1))
+                  else { grep -m1 '^refused' "$d/part.out" "$d/part.err" -h || tail -1 "$d/part.err"; } > "$d/why"; quiet $rc; echo "part $k of $parts: $(cat "$d/why")" >> "$d/parts-stopped"; fi
+                  k=$((k+1))
+                done
+                rm -f "$d/part.out" "$d/part.err"
+                [ $compared -gt 0 ] || return
+                rm -f "$d/why"
                 stage check
                 cp -r "$lift/project" "$d/p"; rm -rf "$d/p/.lexlean" "$d/p/.lake"; mkdir -p "$d/p/src"
                 python3 "$lift/module.py" "$d/p/src/Lifted.lex.tex" "$d/emitted.lex"
@@ -256,14 +264,15 @@ jobs:
               while read -r cmd; do
                 # no unit is started after 240 minutes: the step ends by itself, with nothing left running
                 [ $(( $(date +%s) - start )) -lt 14400 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
-                n=$((n+1)); one "$cmd" "$PWD/work/$(basename "$p")-$n"
+                n=$((n+1)); one "$cmd" "$PWD/work/$(basename "$p")-$n" 1
               done < "$p" ) &
             workers="$workers $!"
           done
           wait $workers
           echo "every unit: $(( $(date +%s) - start )) s"
           # A unit stopped by a time limit is tried once more, two at a time, so that a unit a busy machine starved is told
-          # from one that is slow by itself. Its first outcome is kept in the file first-try.
+          # from one that is slow by itself. One that stopped while being compared is compared in four parts: of the 160
+          # that did in run 49531452082, 20 were ever judged. Its first outcome is kept in the file first-try.
           { grep -l '^exit 124' work/*/why 2>/dev/null || true; } | xargs -r -n1 dirname | LC_ALL=C sort > again.list
           echo "stopped by a time limit, tried again: $(wc -l < again.list)"
           rm -f again.p??; split -n r/2 -d again.list again.p
@@ -271,9 +280,9 @@ jobs:
           for p in again.p??; do
             [ -e "$p" ] || continue
             ( while read -r d; do
-                [ $(( $(date +%s) - start )) -lt 14400 ] || { echo "$p: stopped at the time limit"; break; }
+                [ $(( $(date +%s) - start )) -lt 13200 ] || { echo "$p: stopped at the time limit"; break; }
                 u=$(basename "$d"); cmd=$(sed -n "${u#*-}p" "parts/${u%%-*}"); first="$(cat "$d/stage"): $(cat "$d/why")"
-                rm -rf "$d"; one "$cmd" "$PWD/$d"; echo "$first" > "$PWD/$d/first-try"
+                parts=1; case "$first" in agree:*) parts=4;; esac; rm -rf "$d"; one "$cmd" "$PWD/$d" $parts; echo "$first" > "$PWD/$d/first-try"
               done < "$p" ) &
             workers="$workers $!"
           done
@@ -357,6 +366,7 @@ jobs:
           for name, n in sorted(own)[:25]:
               print("differs by the lifter's judge: %s (%d)" % (name, n))
           tried = [os.path.dirname(f) for f in glob.glob("work/*/first-try")]
+          print("judged in part only, a part having stopped: %d" % sum(os.path.exists(os.path.join(os.path.dirname(f), "parts-stopped")) for f in glob.glob("work/*/verdicts")))
           print("tried a second time: %d, of them judged then: %d" % (len(tried), sum(open(os.path.join(d, "stage")).read().strip() == "judged" for d in tried)))
           if os.path.exists("machine.log"):
               free = sorted(int(v) for v in re.findall(r"MemAvailable:(\d+)", open("machine.log").read()))
@@ -390,7 +400,7 @@ jobs:
           for d in work/*; do
             [ -d "$d" ] || continue
             o="published/$(basename "$d")"; mkdir -p "$o"
-            for f in stage stages why first-try emitted.lex lifted.json verdicts planted planted.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
+            for f in stage stages why first-try parts-stopped emitted.lex lifted.json verdicts planted planted.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
             [ -d "$d/calls" ] && [ "$(cat "$d/stage" 2>/dev/null)" = judged ] && cp -r "$d/calls" "$o/" || true
             cmd=$(sed -n "$(basename "$d" | sed 's/.*-//')p" "parts/$(basename "$d" | sed 's/-.*//')" 2>/dev/null || true)
             [ -n "$cmd" ] && echo "${cmd#$PWD/linux/}" > "$o/unit" || true
@@ -450,6 +460,7 @@ jobs:
                       "driver": {"repository": os.environ["GITHUB_REPOSITORY"], "commit": os.environ["GITHUB_SHA"]},
                       "output": "lexlean-model",
                       "model_label": label.get(os.path.join(d, "emitted.lex")),
+                      "parts_stopped": len(open(os.path.join(d, "parts-stopped")).readlines()) if os.path.exists(os.path.join(d, "parts-stopped")) else 0,
                       "stage": open(os.path.join(d, "stage")).read().strip() if os.path.exists(os.path.join(d, "stage")) else "load",
                       "evidence": {"kind": "tested on sampled calls, not proved",
                                    "records_label": label.get(os.path.join(d, "lifted.json")),
