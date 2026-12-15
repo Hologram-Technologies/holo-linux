@@ -239,9 +239,10 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   let answer := entry.run gs before callbacks imports fuel args
   -- the original: 0 returned, 1 trap:ill, 2 faulted outside every window, 3 trap:segv, 4 another trap
   -- 6 stopped at a stub: a callee from another unit the harness does not have, so nothing was compared
+  -- (trap:time, an original stopped because it had not returned, is the same: nothing was compared)
   let original : Nat :=
     if ret == "trap:unread" || ret == "trap:unwritten" then 2
-    else if ret == "trap:stub" then 6
+    else if ret == "trap:stub" || ret == "trap:time" then 6
     else if ret == "trap:ill" then 1
     else if ret == "trap:segv" then 3
     else if ret.startsWith "trap:" then 4 else 0

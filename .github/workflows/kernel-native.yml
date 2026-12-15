@@ -34,7 +34,7 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: 11fddfc088b9aa8ffd6cfef14cf7ed0106f2d003
+  UORC_COMMIT: 048b978be4a542ea429512263b22e1feac9e32f2
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -155,7 +155,7 @@ jobs:
           awk -v part="${{ matrix.part }}" 'NR % 12 == part' c.cmds > mine.cmds && mv mine.cmds c.cmds
           echo "of them in this part: $(wc -l < c.cmds)"
       - name: Every unit, four at once
-        timeout-minutes: 270
+        timeout-minutes: 320
         run: |
           set -eu
           export PYTHONPATH="$PWD/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
@@ -178,21 +178,36 @@ jobs:
           PLANT
           split -n l/4 -d c.cmds parts/p
           start=$(date +%s)
+          # LexLean's runtime, the same in every unit, compiled once and copied into each unit's workspace.
+          # Lake keeps a copied file only where the hash of its source is the same, and compiles it again
+          # otherwise, so a copy can save time and cannot change what is built.
+          mkdir -p seed/p/src
+          cp -r "$lift/project/." seed/p/
+          python3 "$lift/module.py" seed/p/src/Lifted.lex.tex
+          echo '{"lifted": []}' > seed/lifted.json
+          if ( cd seed/p && timeout 600 lexlean check && lexlean lean-modules > ../lean-modules.json ) > seed/out 2>&1 \
+            && python3 "$lift/workspace.py" seed/lean-modules.json seed/lifted.json seed/w >> seed/out 2>&1 \
+            && ( cd seed/w && timeout 900 lake build LexLeanRuntime LexLeanRuntime:static ) >> seed/out 2>&1; then
+            echo "the runtime, compiled once: $(( $(date +%s) - start )) s"
+          else
+            rm -rf seed/w; echo "the runtime was not compiled ahead; each unit compiles its own"; tail -5 seed/out
+          fi
           for p in parts/p??; do
             ( set +e; n=0
               while read -r cmd; do
-                # no unit is started after 200 minutes: the step ends by itself, with nothing left running
-                [ $(( $(date +%s) - start )) -lt 12000 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
+                # no unit is started after 240 minutes: the step ends by itself, with nothing left running
+                [ $(( $(date +%s) - start )) -lt 14400 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
                 n=$((n+1)); d="$PWD/work/$(basename "$p")-$n"; mkdir -p "$d"
-                stage() { echo "$1" > "$d/stage"; }
+                stage() { echo "$1" > "$d/stage"; echo "$1 $(date +%s)" >> "$d/stages"; }
                 # a stage that failed and printed nothing: its exit status is the reason (124 is the time limit)
                 quiet() { [ -s "$d/why" ] || echo "exit $1 with no message" > "$d/why"; }
-                # ten minutes to read a unit: beside three other workers' Lean builds, two were not enough for 541 units
+                # fifteen minutes to read a unit, and as long to compare it: the comparison reads the unit again,
+                # and with five minutes 290 units that had been read did not get through it
                 stage load
-                timeout 600 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
+                timeout 900 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
                 grep -q '^definition{' "$d/emitted.lex" || { stage none; continue; }
                 stage agree
-                timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?
+                timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?
                   # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
                   # It is kept, and the unit goes on to the driver, which judges the same calls.
                   if [ "$rc" = 1 ] && tail -1 "$d/agree.out" | grep -q -E 'calls: agree [0-9]+, differ [1-9]'; then tail -1 "$d/agree.out" > "$d/lifter-differs"
@@ -205,6 +220,7 @@ jobs:
                 stage build
                 python3 "$lift/workspace.py" "$d/lean-modules.json" "$d/lifted.json" "$d/w" > /dev/null
                 python3 plant.py "$d/w/Table.lean"
+                [ -d seed/w/.lake ] && cp -r seed/w/.lake "$d/w/.lake"
                 ( cd "$d/w" && timeout 900 lake build modelled ) > "$d/lake.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/lake.out" > "$d/why" || true; quiet $rc; rm -rf "$d/w" "$d/p"; continue; }
                 stage judged
                 bin=$(find "$d/w" -path '*/.lake/build/bin/modelled' -type f | head -1)
@@ -298,6 +314,14 @@ jobs:
           print("planted defects: caught %d, missed %d" % (len(planted["caught"]), len(planted["missed"])))
           for name in sorted(planted["missed"])[:25]:
               print("planted defect missed: " + name)
+          took = {}   # seconds in each stage; the last stage of a unit has no end written, so it is not counted
+          for f in glob.glob("work/*/stages"):
+              rows = [line.split() for line in open(f)]
+              for (name, begin), (_, end) in zip(rows, rows[1:]):
+                  took.setdefault(name, []).append(int(end) - int(begin))
+          for name, seconds in took.items():
+              seconds.sort()
+              print("seconds in %s: units %d, median %d, nine in ten under %d, longest %d" % (name, len(seconds), seconds[len(seconds) // 2], seconds[len(seconds) * 9 // 10], seconds[-1]))
           for key, count in sorted(whys.items(), key=lambda kv: -kv[1])[:15]:
               print("stopped, by kind: %d: %s" % (count, key))
           for kind, (where, own) in sorted(frames.items()):
@@ -315,7 +339,7 @@ jobs:
           for d in work/*; do
             [ -d "$d" ] || continue
             o="published/$(basename "$d")"; mkdir -p "$o"
-            for f in stage why emitted.lex lifted.json verdicts planted planted.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
+            for f in stage stages why emitted.lex lifted.json verdicts planted planted.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
             [ -d "$d/calls" ] && [ "$(cat "$d/stage" 2>/dev/null)" = judged ] && cp -r "$d/calls" "$o/" || true
             cmd=$(sed -n "$(basename "$d" | sed 's/.*-//')p" "parts/$(basename "$d" | sed 's/-.*//')" 2>/dev/null || true)
             [ -n "$cmd" ] && echo "${cmd#$PWD/linux/}" > "$o/unit" || true
