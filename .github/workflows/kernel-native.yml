@@ -378,11 +378,16 @@ jobs:
                   unit = open(os.path.join(d, "unit")).read().strip() if os.path.exists(os.path.join(d, "unit")) else ""
                   m = re.match(r"^(.*/)?\.(.+)\.o\.cmd$", unit)
                   source = (m.group(1) or "") + m.group(2) + ".c" if m else ""
-                  counts = {}
+                  counts, functions, stood = {}, {"run": 0, "compared": 0, "not_compared": 0}, 0
                   if os.path.exists(os.path.join(d, "verdicts")):
                       for line in open(os.path.join(d, "verdicts"), errors="replace"):
                           for key, value in re.findall(r"(calls|agree|differ|no-claim|trapped|harness-segv) (\d+)", line):
                               counts[key] = counts.get(key, 0) + int(value)
+                          if re.match(r"^\S+: calls \d+ ", line):   # one function; it was compared when some call agreed or differed
+                              functions["run"] += 1
+                              functions["compared" if re.search(r"(?:agree|differ) [1-9]", line) else "not_compared"] += 1
+                          s = re.match(r"^  calls with a stub answer: (\d+)", line)
+                          stood += int(s.group(1)) if s else 0
                   calls = sorted(glob.glob(os.path.join(d, "calls", "*.calls")))
                   listing = "".join("%s  %s\n" % (label[f][7:], os.path.basename(f)) for f in calls)
                   planted = open(os.path.join(d, "planted")).read().split() if os.path.exists(os.path.join(d, "planted")) else []
@@ -399,7 +404,7 @@ jobs:
                                    "records_label": label.get(os.path.join(d, "lifted.json")),
                                    "calls_label": ("blake3:" + subprocess.run(["b3sum"], input=listing, capture_output=True, text=True, check=True).stdout[:64]) if calls else None,
                                    "verdicts_label": label.get(os.path.join(d, "verdicts")),
-                                   "counts": counts,
+                                   "counts": counts, "functions": functions, "calls_a_stand_in_answered": stood,
                                    "planted_defect": {"function": planted[1], "caught": planted[0] == "caught"} if len(planted) == 2 else None},
                       "licence": "GPL-2.0-only",
                   }
@@ -420,7 +425,10 @@ jobs:
           lifter's own judge's count for a unit in which it saw a differing call.
           manifest.jsonl has one row per unit: the kernel commit and unit, the lifter and driver
           commits, and blake3 labels of the unit's source, its models, records, calls and verdicts,
-          with the driver's counts. A label is of a file's bytes. The counts are tests on sampled
+          with the driver's counts. functions says how many were run and how many of them were
+          compared on at least one call: one that was run and not compared has not been tested.
+          calls_a_stand_in_answered counts the calls that test a function given a chosen answer
+          for a callee, and not the callee. A label is of a file's bytes. The counts are tests on sampled
           calls, not proofs.
           NOTICE
           echo "published: $(ls published | wc -l) units"
