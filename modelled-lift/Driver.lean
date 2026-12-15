@@ -276,8 +276,10 @@ def main (args : List String) : IO UInt32 := do
     let verdicts := (Array.range lines.size).map (fun i => judge entry i lines[i]!)
     let count (v : Verdict) := (verdicts.filter (· == v)).size
     IO.println s!"{name}: calls {lines.size} agree {count .agree} differ {count .differ} no-claim {count .noClaim} trapped {count .trapped} harness-segv {count .harness}"
-    let stubbed := (lines.filter (fun l => (l.splitOn ":stub:").length > 1)).size
-    if stubbed > 0 then IO.println s!"  calls with a stub answer: {stubbed}"
+    -- of those calls, the ones where a stand-in answered for a callee: evidence about this function only, so counted apart
+    let stubbed := (List.range lines.size).filter (fun i => (lines[i]!.splitOn ":stub:").length > 1)
+    let among (v : Verdict) := (stubbed.filter (fun i => verdicts[i]! == v)).length
+    if stubbed.length > 0 then IO.println s!"  calls with a stub answer: {stubbed.length}, agreeing {among .agree}, differing {among .differ}"
     match (List.range lines.size).find? (fun i => verdicts[i]! == .differ) with
     | some i => IO.println s!"  first differing call: line {i + 1}"
     | none => pure ()

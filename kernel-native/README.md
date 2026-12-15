@@ -27,8 +27,9 @@ defect in it was caught.
 
 A callee in another file has no body in the run. A stand-in answers for it with a chosen value, and the
 model is told the same answer, so such a call tests the caller given that answer and not the callee.
-The run counts these calls apart. It also counts the functions compared on at least one call: a
-function that was run and only ever made no claim has not been tested.
+That is weaker evidence than a call whose callees ran. So the run counts three kinds of function
+apart: compared on a call where every callee ran, compared only where a stand-in answered (the
+manifest names these), and not compared at all, which has not been tested.
 
 ## What is here, and what is trusted
 
