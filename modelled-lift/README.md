@@ -9,10 +9,11 @@ of its PR 247). Nothing here is kernel source or derived from it: the test C is 
 - `Driver.lean`, `workspace.py`: run a model, built by Lean, on calls recorded from the original
   compiled and run natively; no emulator.
 - `judge.lex`: the driver's verdict as a LexLean model. `judgeCall` says agree, differ, no claim,
-  trapped or harness. Six theorems, each decided by Lean's kernel over every value the driver
+  trapped or harness. Eleven theorems, each decided by Lean's kernel over every value the driver
   passes: a different returned value, written byte or global is always a difference; a model that
   answers nothing never agrees; a crashed original is never a difference; a returned address in the
-  model's own data claims nothing.
+  model's own data claims nothing. A call of a model that names globals and calls others claims nothing
+  unless the recorder watched those globals (`watched` in the line); when it did, any difference is seen.
 
 What is trusted, not proved: `Driver.lean` reading lines and laying memory, the Python around it,
 and Lean's compiler. Each is debt under the generated-only rule.

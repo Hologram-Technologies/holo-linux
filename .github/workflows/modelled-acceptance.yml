@@ -119,7 +119,7 @@ jobs:
           for f in calls/*.calls; do
             name=$(basename "$f" .calls)
             printf '%s: ' "$name" | tee -a verdicts
-            "$bin" "$name" "$f" 2>&1 | tail -1 | cut -c1-200 | tee -a verdicts || true
+            "$bin" "$name" "$f" 2>&1 | cut -c1-200 | tee -a verdicts || true
           done
           python3 - <<'EOF'
           import re
