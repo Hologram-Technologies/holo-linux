@@ -34,7 +34,7 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: 2ebeede6bc06c75f622d183a51c4b25ad752f452
+  UORC_COMMIT: e9a34d81a1f4ae0583d50bbe983d0d039332db1c
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -229,7 +229,7 @@ jobs:
                 for f in "$d"/calls/*.calls; do
                   [ -e "$f" ] || continue
                   timeout 300 "$bin" "$(basename "$f" .calls)" "$f" > "$d/one" 2>&1 || true
-                  grep -E ': calls [0-9]+|first differing|no lifted definition' "$d/one" >> "$d/verdicts" || true
+                  grep -E ': calls [0-9]+|first differing|no lifted definition|calls with a stub answer' "$d/one" >> "$d/verdicts" || true
                 done
                 # one planted defect per unit: the first model with an agreeing call and a returning original, flipped, must differ
                 for f in "$d"/calls/*.calls; do
@@ -258,6 +258,7 @@ jobs:
           def mask(text):
               return re.sub(r"\d{5,}", "N", re.sub(r"[^ ]*/[^ ]*", "P", re.sub(r"`[^`]*`", "Q", re.sub(r"'[^']*'", "Q", text.strip()))))[:160]
           stages, whys, totals, differing, absent = {}, {}, {}, [], 0
+          judged, compared, stood = 0, 0, 0   # functions: run; with an agreeing or differing call; calls a stand-in answered in
           planted = {"caught": [], "missed": []}
           for f in glob.glob("work/*/planted"):
               outcome, name = open(f).read().split()
@@ -289,12 +290,19 @@ jobs:
                   m = re.match(r"^([A-Za-z_][A-Za-z_0-9]*): calls", line)
                   for key, value in re.findall(r"(calls|agree|differ|no-claim|trapped|harness-segv) (\d+)", line):
                       totals[key] = totals.get(key, 0) + int(value)
+                  if m:
+                      judged += 1
+                      compared += bool(re.search(r"(?:agree|differ) [1-9]", line))
+                  s = re.match(r"^  calls with a stub answer: (\d+)", line)
+                  stood += int(s.group(1)) if s else 0
                   if m and re.search(r"differ [1-9]", line):
                       differing.append(m.group(1))
                   if "no lifted definition" in line:
                       absent += 1
           print("units by the last stage reached: " + ", ".join("%s %d" % kv for kv in sorted(stages.items())))
           print("calls judged by the driver: " + " ".join("%s %d" % kv for kv in totals.items()))
+          print("functions run: %d; compared on at least one call: %d; on none: %d" % (judged, compared, judged - compared))
+          print("calls where a stand-in answered for a callee in another file: %d" % stood)
           print("functions with a differing call: %d; calls files with no table entry: %d" % (len(differing), absent))
           # an original that hit ud2 (a stubbed callee) and a model that trapped agree, but say nothing of a value
           ill = sum(1 for f in glob.glob("work/*/calls/*.calls") if open(os.path.join(os.path.dirname(os.path.dirname(f)), "stage")).read().strip() == "judged"

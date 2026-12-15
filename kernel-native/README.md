@@ -20,10 +20,15 @@ differ. A run with a miss fails.
 ## What a result means
 
 Agreement is on the calls the run sampled. It is a test, not a proof. A call where the original
-stopped at a stubbed callee, died with imports, or stopped before the globals its model
+stopped at a callee that cannot be stood in for, died with imports, or stopped before the globals its model
 names were shown, is no claim. A function is called certified
 only when all three hold: LexLean checked its model, every recorded call agrees, and a planted
 defect in it was caught.
+
+A callee in another file has no body in the run. A stand-in answers for it with a chosen value, and the
+model is told the same answer, so such a call tests the caller given that answer and not the callee.
+The run counts these calls apart. It also counts the functions compared on at least one call: a
+function that was run and only ever made no claim has not been tested.
 
 ## What is here, and what is trusted
 
