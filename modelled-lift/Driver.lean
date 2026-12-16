@@ -114,7 +114,9 @@ points at), its writes laid on the memory (a window's at the tested function's a
 have is answered `trapped`, so the line is judged differ: the model made a call the kernel did
 not. Where a recorded call could be the same but a `*HEX` span covers bytes the model's memory
 does not hold (an out-parameter the caller never wrote), the answer is `none`: no claim, never
-a match on bytes the model did not give. Pure: two identical calls get one answer, so where the
+a match on bytes the model did not give. The same holds where the only bytes that differ are of an
+address the model made up (see `madeAddress`): the original's is elsewhere, so it is not known
+whether the call is the same, and the answer is `none`. Pure: two identical calls get one answer, so where the
 recording answered the same question in two ways (the callee read memory the record does not show)
 the answer is `none` too: which of them this call had is not known. -/
 def answerOf (recs : List ImpRec) (regs : Array Nat) (sym : String) (count : Nat) : Import :=
@@ -124,8 +126,13 @@ def answerOf (recs : List ImpRec) (regs : Array Nat) (sym : String) (count : Nat
     -- a span holds bytes the model's memory does not
     let span (base : Nat) (want : Array Nat) : Option Bool :=
       let held := (List.range want.size).map fun k => LexLeanCollections.mapLookup m (base + k).toUInt64
-      if (List.range want.size).any (fun k => match held[k]! with | some v => v != want[k]!.toUInt8 | none => false) then some false
-      else if held.any (·.isNone) then none else some true
+      let differs := (List.range want.size).filter (fun k => match held[k]! with | some v => v != want[k]!.toUInt8 | none => false)
+      -- a local's address inside the span (a struct that points at another local, a list head that points at
+      -- itself) is the original's stack in the record and the model's own frame here: those bytes can never be
+      -- equal, so they tell nothing of whether the call is the same. Any other byte that differs still does.
+      let made (k : Nat) : Bool := (List.range 8).any fun j => j <= k && madeAddress m (base + k - j)
+      if differs.any (fun k => !made k) then some false
+      else if !differs.isEmpty || held.any (·.isNone) then none else some true
     let same (r : ImpRec) : Option Bool :=
       (List.range count).foldl (fun acc k =>
         let here := match r.pointed.lookup k with
