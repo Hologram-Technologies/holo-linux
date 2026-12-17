@@ -37,6 +37,14 @@ def bytesFrom (h : String) : Array Nat := Id.run do
     out := out.push (hexDigit cs[2*i]! * 16 + hexDigit cs[2*i+1]!)
   return out
 
+/-- The bytes behind a `*HEX` argument: `__` is a byte the caller never set, kept as 256, which no byte is. -/
+def pointedFrom (h : String) : Array Nat := Id.run do
+  let cs := h.toList.toArray
+  let mut out : Array Nat := #[]
+  for i in [0:cs.size / 2] do
+    out := out.push (if cs[2*i]! == '_' then 256 else hexDigit cs[2*i]! * 16 + hexDigit cs[2*i+1]!)
+  return out
+
 def insertAll (m : Memory) (base : Nat) (bytes : Array Nat) : Memory := Id.run do
   let mut out := m
   for i in [0:bytes.size] do
@@ -67,7 +75,8 @@ def onlyMadeAddressesDiffer (m : Memory) (windows : List (Nat × Array Nat)) : B
 `imp:S:kind:a0,..,a5:writes:ret`. kind is `real` (the original in the unit answered) or `stub`
 (a generated answer). An argument is its value in hex, or `*HEX` for a pointer into memory no
 window holds (the caller's own frame, an arena): the bytes it pointed at before the call, so
-that it is matched by what it points at, never by where. writes are comma-separated, empty, or
+that it is matched by what it points at, never by where; `__` there is a byte the caller never set, which the
+recorder knows by the mark it laid on the stack before the call. writes are comma-separated, empty, or
 `outside` (a write the record cannot place: the line makes no claim); each is `w+offset=hex`
 (w the tested function's argument register whose window the bytes land in) or `aK+offset=hex`
 (at the callee's own argument K, the bytes it left there). Offsets are hex. -/
@@ -98,7 +107,7 @@ def parseImp (word : String) : Option ImpRec :=
     let aws := (parts.filter (·.startsWith "a")).filterMap parseWrite
     let words := args.splitOn ","
     let pointed := ((List.range words.length).zip words).filterMap fun (k, a) =>
-      if a.startsWith "*" then some (k, bytesFrom (String.mk (a.toList.drop 1))) else none
+      if a.startsWith "*" then some (k, pointedFrom (String.mk (a.toList.drop 1))) else none
     let values := (words.map fun a => if a.startsWith "*" then 0 else hexNat a).toArray
     some { sym := sym, args := values, pointed := pointed, writes := ws, argWrites := aws,
            ret := hexNat ret, outside := outside, stub := kind == "stub" }
@@ -113,8 +122,9 @@ points at), its writes laid on the memory (a window's at the tested function's a
 `aK` write at the model's own argument K), its value returned. A call the recording does not
 have is answered `trapped`, so the line is judged differ: the model made a call the kernel did
 not. Where a recorded call could be the same but a `*HEX` span covers bytes the model's memory
-does not hold (an out-parameter the caller never wrote), the answer is `none`: no claim, never
-a match on bytes the model did not give. The same holds where the only bytes that differ are of an
+does not hold, or the model set a byte the original's caller never did, the answer is `none`: no claim,
+never a match on bytes only one of them gave. A byte neither set (an out-parameter) is the same question.
+Each byte is judged by judgeByte of judge.lex. The same holds where the only bytes that differ are of an
 address the model made up (see `madeAddress`): the original's is elsewhere, so it is not known
 whether the call is the same, and the answer is `none`. Pure: two identical calls get one answer, so where the
 recording answered the same question in two ways (the callee read memory the record does not show)
@@ -123,16 +133,18 @@ def answerOf (recs : List ImpRec) (regs : Array Nat) (sym : String) (count : Nat
   fun m a b c d e f =>
     let args := #[a.toNat, b.toNat, c.toNat, d.toNat, e.toNat, f.toNat]
     -- some true: asked the same; some false: asked something else; none: not known, because
-    -- a span holds bytes the model's memory does not
+    -- a span holds bytes that only one of the two set, or an address the model made up
     let span (base : Nat) (want : Array Nat) : Option Bool :=
       let held := (List.range want.size).map fun k => LexLeanCollections.mapLookup m (base + k).toUInt64
-      let differs := (List.range want.size).filter (fun k => match held[k]! with | some v => v != want[k]!.toUInt8 | none => false)
       -- a local's address inside the span (a struct that points at another local, a list head that points at
       -- itself) is the original's stack in the record and the model's own frame here: those bytes can never be
       -- equal, so they tell nothing of whether the call is the same. Any other byte that differs still does.
       let made (k : Nat) : Bool := (List.range 8).any fun j => j <= k && madeAddress m (base + k - j)
-      if differs.any (fun k => !made k) then some false
-      else if !differs.isEmpty || held.any (·.isNone) then none else some true
+      let verdicts := (List.range want.size).map fun k =>
+        let equal := match held[k]! with | some v => v.toNat == want[k]! | none => false
+        judgeByte (decide (want[k]! < 256)) held[k]!.isSome equal (!equal && made k)
+      if verdicts.any (· == 1) then some false
+      else if verdicts.any (· == 2) then none else some true
     let same (r : ImpRec) : Option Bool :=
       (List.range count).foldl (fun acc k =>
         let here := match r.pointed.lookup k with
@@ -269,9 +281,11 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   | some Ran.trapped => return verdictOf (judgeCall original 1 outside globalsWithImports false false false false withImports)
   | some (Ran.returned m v) =>
     -- a returned pointer into the unit's constant data is compared by the bytes it points to;
-    -- without them, an address the model placed in its own data says nothing of the original's
-    let intoData := retBytes.isNone && 0x100000000000 <= v.toNat && v.toNat < 0x200000000000
-    let value := match retBytes with
+    -- without them, an address the model placed in its own data says nothing of the original's. A value that is
+    -- no such address is compared as a value: the original may return constant text whose address it was given
+    let placed := 0x100000000000 <= v.toNat && v.toNat < 0x200000000000
+    let intoData := retBytes.isNone && placed
+    let value := match retBytes.filter (fun _ => placed) with
       | some want => bytesAt m v.toNat want
       | none => if entry.returns == 0 then true else v.toNat % 2 ^ entry.returns == hexNat ret % 2 ^ entry.returns
     let globalsAfter := globalsAt.map (fun (addr, _, now) => (addr, now))

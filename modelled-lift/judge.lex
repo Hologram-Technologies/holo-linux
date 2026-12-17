@@ -271,3 +271,53 @@ theorem{
   proof: decide{},
   axioms: []
 }
+
+definition{name: byteSame, parameters: [], result: Nat, body: 0}
+
+definition{name: byteOther, parameters: [], result: Nat, body: 1}
+
+definition{name: byteUnknown, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: judgeByte,
+  parameters: [originalSet : Bool, modelSet : Bool, equal : Bool, madeUp : Bool],
+  result: Nat,
+  body: (if (originalSet && modelSet) then (if equal then (byteSame) else (if madeUp then (byteUnknown) else (byteOther))) else (if (originalSet || modelSet) then (byteUnknown) else (byteSame)))
+}
+
+definition{
+  name: breaksOneSideSetIsUnknown,
+  parameters: [equal : Bool, madeUp : Bool],
+  result: Bool,
+  body: (not (((judgeByte true false equal madeUp) =? (byteUnknown)) && ((judgeByte false true equal madeUp) =? (byteUnknown))))
+}
+
+definition{
+  name: everyOneSideSetIsUnknown,
+  parameters: [],
+  result: Bool,
+  body: ((not (breaksOneSideSetIsUnknown true true)) && ((not (breaksOneSideSetIsUnknown true false)) && ((not (breaksOneSideSetIsUnknown false true)) && (not (breaksOneSideSetIsUnknown false false)))))
+}
+
+theorem{
+  name: aByteOnlyOneSideSetIsNeverTheSame,
+  parameters: [],
+  statement: ((everyOneSideSetIsUnknown) = true),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: everyOtherByteIsSeen,
+  parameters: [],
+  result: Bool,
+  body: (((judgeByte true true false false) =? (byteOther)) && ((judgeByte true true false true) =? (byteUnknown)))
+}
+
+theorem{
+  name: aByteBothSetThatDiffersIsNeverTheSame,
+  parameters: [],
+  statement: ((everyOtherByteIsSeen) = true),
+  proof: decide{},
+  axioms: []
+}
