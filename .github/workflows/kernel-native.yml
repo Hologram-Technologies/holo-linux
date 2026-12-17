@@ -158,21 +158,10 @@ jobs:
           export PYTHONPATH="$PWD/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
           lift="$PWD/repo/modelled-lift"
           mkdir -p parts work
-          # The planted defect: beside every model that returns a value, the same model with bit 0 of its
-          # return flipped. A comparison that cannot tell that model from the original catches nothing.
-          cat > plant.py <<'PLANT'
-          import re, sys
-          path = sys.argv[1]
-          text = open(path, encoding="utf-8").read()
-          rows = re.findall(r'^  \{ name := "([^"]+)", (.*?returns := (\d+), .*?)run := fun g m c i f a => (.*) \},?$', text, re.M)
-          planted = ['  { name := "planted:%s", %srun := fun g m c i f a => (match %s with | some (Ran.returned m2 v) => some (Ran.returned m2 (v ^^^ 1)) | r => r) }' % (name, middle, body)
-                     for name, middle, returns, body in rows if int(returns) > 0]
-          if planted:
-              text = text.rstrip()
-              assert text.endswith("]")
-              text = text[:-1].rstrip() + ",\n" + ",\n".join(planted) + "\n]\n"
-              open(path, "w", encoding="utf-8").write(text)
-          PLANT
+          # The planted defects: beside every model, the same one with its answer changed or its writes lost (plant.py).
+          # A comparison that cannot tell such a model from the original catches nothing.
+          plant="$PWD/repo/kernel-native/plant.py"
+          ( cd repo/kernel-native && python3 plant_test.py )
           split -n l/4 -d c.cmds parts/p
           start=$(date +%s)
           # LexLean's runtime, the same in every unit, compiled once and copied into each unit's workspace.
@@ -232,7 +221,7 @@ jobs:
                 ( cd "$d/p" && lexlean lean-modules ) > "$d/lean-modules.json"
                 stage build
                 python3 "$lift/workspace.py" "$d/lean-modules.json" "$d/lifted.json" "$d/w" > /dev/null
-                python3 plant.py "$d/w/Table.lean"
+                python3 "$plant" "$d/w/Table.lean"
                 [ -d seed/w/.lake ] && cp -r seed/w/.lake "$d/w/.lake"
                 ( cd "$d/w" && timeout 900 lake build modelled ) > "$d/lake.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/lake.out" > "$d/why" || true; quiet $rc; rm -rf "$d/w" "$d/p"; return; }
                 stage judged
@@ -256,6 +245,20 @@ jobs:
                   if grep -q -E ': calls [0-9]+ agree [0-9]+ differ [1-9]' "$d/one"; then echo "caught $sym" > "$d/planted"; else echo "missed $sym" > "$d/planted"; fi
                   break
                 done
+                # and one that forgets what it wrote: of the calls that agreed and in which the original changed memory, each must differ
+                for f in "$d"/calls/*.calls; do
+                  [ -e "$f" ] || continue
+                  sym=$(basename "$f" .calls)
+                  grep -q -E "^$sym: calls [0-9]+ agree [1-9]" "$d/verdicts" || continue
+                  python3 "$plant" --wrote "$f" > "$d/wrote"
+                  [ -s "$d/wrote" ] || continue
+                  timeout 300 "$bin" "$sym" "$d/wrote" > "$d/one" 2>&1 || true
+                  grep -q -E ': calls [0-9]+ agree [1-9]' "$d/one" || continue
+                  timeout 300 "$bin" "forgets:$sym" "$d/wrote" > "$d/forgets.out" 2>&1 || true
+                  if grep -q -E ': calls [0-9]+ agree 0 differ [1-9]' "$d/forgets.out"; then echo "caught $sym" > "$d/forgets"; else echo "missed $sym" > "$d/forgets"; fi
+                  break
+                done
+                rm -f "$d/wrote"
                 rm -rf "$d/w" "$d/p"
           }
           workers=""
@@ -303,6 +306,10 @@ jobs:
           for f in glob.glob("work/*/planted"):
               outcome, name = open(f).read().split()
               planted[outcome].append(name)
+          forgets = {"caught": [], "missed": []}
+          for f in glob.glob("work/*/forgets"):
+              outcome, name = open(f).read().split()
+              forgets[outcome].append(name)
           frames = {}   # a crash: its error's kind, and the last three frames inside UORC or modelled-lift (their code, not the unit's)
           for err in sorted(glob.glob("work/*/agree.err") + glob.glob("work/*/emitted.err")):
               text = open(err, errors="replace").read()
@@ -389,7 +396,10 @@ jobs:
               print("crash %s (%s), last frames in UORC or modelled-lift:" % (kind, where))
               for frame in own:
                   print("  " + frame)
-          if planted["missed"]:
+          print("planted models that forget what they wrote: caught %d, missed %d" % (len(forgets["caught"]), len(forgets["missed"])))
+          for name in sorted(forgets["missed"]):
+              print("missed, its writes forgotten: " + name)
+          if planted["missed"] or forgets["missed"]:
               raise SystemExit("a planted defect was not seen as a difference")
           EOF
       - name: What was not compared because the original crashed
@@ -406,7 +416,7 @@ jobs:
           for d in work/*; do
             [ -d "$d" ] || continue
             o="published/$(basename "$d")"; mkdir -p "$o"
-            for f in stage stages why first-try parts-stopped emitted.lex lifted.json verdicts crashed planted planted.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
+            for f in stage stages why first-try parts-stopped emitted.lex lifted.json verdicts crashed planted planted.out forgets forgets.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
             [ -d "$d/calls" ] && [ "$(cat "$d/stage" 2>/dev/null)" = judged ] && cp -r "$d/calls" "$o/" || true
             cmd=$(sed -n "$(basename "$d" | sed 's/.*-//')p" "parts/$(basename "$d" | sed 's/-.*//')" 2>/dev/null || true)
             [ -n "$cmd" ] && echo "${cmd#$PWD/linux/}" > "$o/unit" || true
@@ -459,6 +469,7 @@ jobs:
                   listing = "".join("%s  %s\n" % (label[f][7:], os.path.basename(f)) for f in calls)
                   planted = open(os.path.join(d, "planted")).read().split() if os.path.exists(os.path.join(d, "planted")) else []
                   crashes = json.load(open(os.path.join(d, "crashed"))) if os.path.exists(os.path.join(d, "crashed")) else {"functions": {}, "added_flag": None}
+                  forgets = open(os.path.join(d, "forgets")).read().split() if os.path.exists(os.path.join(d, "forgets")) else []
                   row = {
                       "folder": os.path.basename(d),
                       "source": {"repository": "torvalds/linux", "commit": os.environ["LINUX_COMMIT"], "unit": source,
@@ -477,7 +488,8 @@ jobs:
                                    "calls_the_original_crashed_on": sum(f["crashed"] for f in crashes["functions"].values()),
                                    "every_call_crashed": sorted(n for n, f in crashes["functions"].items() if f["crashed"] == f["calls"]),
                                    "compiled_with_added_flag": crashes["added_flag"],
-                                   "planted_defect": {"function": planted[1], "caught": planted[0] == "caught"} if len(planted) == 2 else None},
+                                   "planted_defect": {"function": planted[1], "caught": planted[0] == "caught"} if len(planted) == 2 else None,
+                                   "planted_lost_writes": {"function": forgets[1], "caught": forgets[0] == "caught"} if len(forgets) == 2 else None},
                       "licence": "GPL-2.0-only",
                   }
                   out.write(json.dumps(row, sort_keys=True) + "\n")
@@ -493,7 +505,7 @@ jobs:
           why what stopped it, emitted.lex the models, lifted.json their records, verdicts the
           driver's counts per function, crashed the calls per function the original crashed on, which
           are not compared, and where it did, planted the planted defect's outcome and planted.out the
-          driver's output on it, calls (for judged units) the recorded calls, and
+          driver's output on it, forgets and forgets.out the same for a model whose writes are lost, calls (for judged units) the recorded calls, and
           the .err and .out files what each stage printed. lifter-differs, where present, is the
           lifter's own judge's count for a unit in which it saw a differing call.
           manifest.jsonl has one row per unit: the kernel commit and unit, the lifter and driver
