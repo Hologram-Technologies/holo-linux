@@ -31,7 +31,7 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: 8e5c7da9b54524c45584214577f2f38a6f06a7de
+  UORC_COMMIT: 61b468c11d0df4018057592df5ca8192f5d97ea8
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -518,7 +518,8 @@ jobs:
           every_call_crashed names the functions that have none left for that. compiled_with_added_flag
           is a flag the original was compiled with for the comparison and is not built with: a program
           that helps the build lacks the one that keeps a write through a null pointer. The flags that only a
-          kernel can run with are left out, and the one that fills unset locals with zeros. A label is of a file's bytes. The counts are tests on sampled
+          kernel can run with are left out. The one that fills unset locals with zeros is kept, but a local declared
+          without a value is marked as not set. A label is of a file's bytes. The counts are tests on sampled
           calls, not proofs.
           NOTICE
           echo "published: $(ls published | wc -l) units"
