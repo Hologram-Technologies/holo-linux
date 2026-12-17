@@ -14,8 +14,9 @@ For each unit the run:
 4. builds them with Lean and the driver of `modelled-lift/`;
 5. judges every recorded call by `modelled-lift/judge.lex`: agree, differ or no claim.
 
-One defect is planted per unit: the model with bit 0 of its return flipped must be judged
-differ. A run with a miss fails.
+Two defects are planted per unit, each where the unit has a function that can show it: a model with bit 0 of
+its return flipped, and a model whose writes are lost. Each must be judged differ. A run with a miss fails.
+A call that differs, or a file with nothing compared, does not fail the run: read the counts.
 
 ## What a result means
 
@@ -34,10 +35,12 @@ manifest names these), and not compared at all, which has not been tested.
 ## What is here, and what is trusted
 
 - `hologram-smallest.config`: Hologram's own text, the options laid on `tinyconfig`.
+- `plant.py`: makes the model whose writes are lost. `crashed.py`: counts, by function, the calls left out
+  because the original crashed on the sampled input. Each has a test beside it.
 - `tree.sh`: keeps what the kernel's build made without the kernel's source, and joins the
   source again by commit.
 
-Hand-written and trusted, not generated and not proved: the workflow, `tree.sh`, and
+Hand-written and trusted, not generated and not proved: the workflow, `tree.sh`, `plant.py`, `crashed.py` and
 `modelled-lift/Driver.lean` with the Python around it. Each is debt under the generated-only rule.
 
 ## Licence of what the run publishes
