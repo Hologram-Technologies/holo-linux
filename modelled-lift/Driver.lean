@@ -243,7 +243,6 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   -- the imports are put in that order, as the callbacks are (records list them by symbol).
   let byKey := (entry.imports.toArray.qsort (fun a b => a.2.1 < b.2.1)).toList
   let imports : Imports := byKey.map (fun (sym, key, count) => (key, answerOf recs regs sym count))
-  let answer := entry.run gs before callbacks imports fuel args
   -- the original: 0 returned, 1 trap:ill, 2 faulted outside every window, 3 trap:segv, 4 another trap
   -- 6 stopped at a stub: a callee from another unit the harness does not have, so nothing was compared
   -- (trap:time, an original stopped because it had not returned, is the same: nothing was compared)
@@ -258,6 +257,13 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   let globalsWithImports := globalsNotWatched (decide (entry.globals > 0)) (!entry.imports.isEmpty) (rest.contains "watched")
   -- an original that died on a signal other than SIGILL lost the calls it recorded: with imports, no claim
   let withImports := !entry.imports.isEmpty
+  -- an original that crashed, or was stopped, is never an agreement or a difference whatever the model answers (judge.lex:
+  -- aCrashedOriginalIsNeverADifference, anOriginalStoppedAtAStubClaimsNothing), so the model is not run. It would not stop
+  -- there: a store where no memory is adds a byte, so a count the original crashed on lays down up to `fuel` of them, and
+  -- eight functions of run 49856442810 were never judged for that. Such a crash is counted under harness-segv
+  if original == 2 || original == 3 || original == 6 then
+    return verdictOf (judgeCall original 1 outside globalsWithImports false false false false withImports)
+  let answer := entry.run gs before callbacks imports fuel args
   match answer with
   | none => return verdictOf (judgeCall original 0 outside globalsWithImports false false false false withImports)
   | some Ran.trapped => return verdictOf (judgeCall original 1 outside globalsWithImports false false false false withImports)
