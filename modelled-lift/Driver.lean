@@ -10,6 +10,9 @@ its definition on six registers.
 
 A `read:PAGE` word is a page the original read outside every window, made by `pageBytes` from
 the page and the line's number (from 0) and laid at the page's own address before the call.
+A `pre:ADDRESS:BEFORE:AFTER` word is the memory in front of a window, for a function that moves back from the
+pointer it is given: laid before the call and compared after it, as a window is. A `fault:KIND:ADDRESS` word says
+where an original that crashed did so; nothing is judged by it.
 `trap:unread` and `trap:unwritten` (with a `fault:r:ADDRESS` or `fault:w:ADDRESS` word) mean the
 original faulted outside every window: no claim.
 
@@ -203,7 +206,7 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
   let ret := w[4]!
   let regs := ((w[6]!.splitOn ",").map hexNat).toArray
   let rest := w.toList.drop 7
-  let windowWords := rest.filter (fun s => !s.startsWith "call:" && !s.startsWith "imp:" && !s.startsWith "ret-bytes:" && !s.startsWith "fault:" && !s.startsWith "read:" && !s.startsWith "g:" && s != "watched")
+  let windowWords := rest.filter (fun s => !s.startsWith "call:" && !s.startsWith "imp:" && !s.startsWith "ret-bytes:" && !s.startsWith "fault:" && !s.startsWith "pre:" && !s.startsWith "read:" && !s.startsWith "g:" && s != "watched")
   let recs := (rest.filter (·.startsWith "imp:")).filterMap parseImp
   let outside := recs.any (·.outside)
   -- each global the model names: g:ADDRESS:BEFORE:AFTER, in the order of its g_ parameters
@@ -235,6 +238,12 @@ def judge (entry : Entry) (case : Nat) (line : String) : Verdict := Id.run do
       for i in [0:bb.size - 7] do
         let v := (List.range 8).foldl (fun acc k => acc + bb[i + k]! * 256 ^ k) 0
         if v != 0 then targets := targets.push v
+    | _ => return malformed
+  for word in rest.filter (·.startsWith "pre:") do
+    match word.splitOn ":" with
+    | [_, addr, b, a] =>
+      before := insertAll before (hexNat addr) (bytesFrom b)
+      afterWindows := afterWindows ++ [(hexNat addr, bytesFrom a)]
     | _ => return malformed
   let unexpected : Callee := fun _ _ _ _ _ _ => 0x5A5A5A5A5A5A5A5A
   let standIn : Callee :=
