@@ -7,7 +7,7 @@ name: Kernel native
 # functions natively, as a user-space program compiled under the unit's own flags, recording
 # each call (agree --cmd --calls). The driver then judges every recorded call by judgeCall,
 # the verdict model of judge.lex. The log holds counts, verdict words and masked first lines;
-# the models, calls and verdicts are published as the artifacts kernel-native-models-0 to -7 (one per part), which are
+# the models, calls and verdicts are published as the artifacts kernel-native-models-0 to -11 (one per part), which are
 # derived from the kernel and so GPL-2.0-only. Nothing of the kernel is committed here.
 # Hand-written and trusted, not generated: this workflow, kernel-native/tree.sh, and the driver.
 run-name: "Kernel native · ${{ github.ref_name }} · ${{ github.sha }}"
@@ -18,11 +18,8 @@ on:
     paths:
       - ".github/workflows/kernel-native.yml"
       - "kernel-native/**"
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/kernel-native.yml"
-      - "kernel-native/**"
+  # Not on a push to main: a pull request's run is of the tree as merged, and a second run of the same tree would
+  # hold twelve machines for hours and show nothing new. If main moved meanwhile, start one by hand.
 
 permissions:
   contents: read
@@ -34,7 +31,7 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: fa38b559a44b140b1db7cd7b5c0f488046ad06c2
+  UORC_COMMIT: efada039c24d0114409c489802fbe0602f6dbb2e
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -44,14 +41,14 @@ env:
 
 jobs:
   native:
-    name: Every unit beside its models, natively (part ${{ matrix.part }} of 8)
+    name: Every unit beside its models, natively (part ${{ matrix.part }} of 12)
     runs-on: ubuntu-24.04
-    # The units are dealt into eight parts, one job each: one job alone did not reach a third of
+    # The units are dealt into twelve parts, one job each: one job alone did not reach a third of
     # them in its time.
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     container: debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0  # trixie-slim, by digest
     timeout-minutes: 350
     env:
@@ -152,62 +149,88 @@ jobs:
             if head -1 "$f" | grep -q -E ' -c -o [^ ]+ [^ ]+\.c( |$)'; then echo "$PWD/$f" >> c.cmds; fi
           done < all.cmds
           echo "saved commands: $(wc -l < all.cmds); of C units: $(wc -l < c.cmds)"
-          awk -v part="${{ matrix.part }}" 'NR % 8 == part' c.cmds > mine.cmds && mv mine.cmds c.cmds
+          awk -v part="${{ matrix.part }}" 'NR % 12 == part' c.cmds > mine.cmds && mv mine.cmds c.cmds
           echo "of them in this part: $(wc -l < c.cmds)"
       - name: Every unit, four at once
-        timeout-minutes: 270
+        timeout-minutes: 320
         run: |
           set -eu
           export PYTHONPATH="$PWD/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
           lift="$PWD/repo/modelled-lift"
           mkdir -p parts work
-          # The planted defect: beside every model that returns a value, the same model with bit 0 of its
-          # return flipped. A comparison that cannot tell that model from the original catches nothing.
-          cat > plant.py <<'PLANT'
-          import re, sys
-          path = sys.argv[1]
-          text = open(path, encoding="utf-8").read()
-          rows = re.findall(r'^  \{ name := "([^"]+)", (.*?returns := (\d+), .*?)run := fun g m c i f a => (.*) \},?$', text, re.M)
-          planted = ['  { name := "planted:%s", %srun := fun g m c i f a => (match %s with | some (Ran.returned m2 v) => some (Ran.returned m2 (v ^^^ 1)) | r => r) }' % (name, middle, body)
-                     for name, middle, returns, body in rows if int(returns) > 0]
-          if planted:
-              text = text.rstrip()
-              assert text.endswith("]")
-              text = text[:-1].rstrip() + ",\n" + ",\n".join(planted) + "\n]\n"
-              open(path, "w", encoding="utf-8").write(text)
-          PLANT
+          # The planted defects: beside every model, the same one with its answer changed or its writes lost (plant.py).
+          # A comparison that cannot tell such a model from the original catches nothing.
+          plant="$PWD/repo/kernel-native/plant.py"
+          ( cd repo/kernel-native && python3 plant_test.py )
           split -n l/4 -d c.cmds parts/p
           start=$(date +%s)
-          for p in parts/p??; do
-            ( set +e; n=0
-              while read -r cmd; do
-                # no unit is started after 200 minutes: the step ends by itself, with nothing left running
-                [ $(( $(date +%s) - start )) -lt 12000 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
-                n=$((n+1)); d="$PWD/work/$(basename "$p")-$n"; mkdir -p "$d"
-                stage() { echo "$1" > "$d/stage"; }
+          # LexLean's runtime, the same in every unit, compiled once and copied into each unit's workspace.
+          # Lake keeps a copied file only where the hash of its source is the same, and compiles it again
+          # otherwise, so a copy can save time and cannot change what is built.
+          mkdir -p seed/p/src
+          cp -r "$lift/project/." seed/p/
+          python3 "$lift/module.py" seed/p/src/Lifted.lex.tex
+          echo '{"lifted": []}' > seed/lifted.json
+          if ( cd seed/p && timeout 600 lexlean check && lexlean lean-modules > ../lean-modules.json ) > seed/out 2>&1 \
+            && python3 "$lift/workspace.py" seed/lean-modules.json seed/lifted.json seed/w >> seed/out 2>&1 \
+            && ( cd seed/w && timeout 900 lake build LexLeanRuntime LexLeanRuntime:static ) >> seed/out 2>&1; then
+            echo "the runtime, compiled once: $(( $(date +%s) - start )) s"
+          else
+            rm -rf seed/w; echo "the runtime was not compiled ahead; each unit compiles its own"; tail -5 seed/out
+          fi
+          # What the machine was doing, every half minute: in run 49531452082 whole machines stalled, and nothing said why.
+          ( while :; do
+              echo "t $(( $(date +%s) - start )) $(awk '/^MemAvailable|^SwapFree/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo) load $(cut -d' ' -f1-4 /proc/loadavg)"
+              ps -eo rss,pcpu,stat,comm --sort=-rss | awk 'NR>1 && NR<6 {printf "  %d MB %s%% %s %s\n", $1/1024, $2, $3, $4}'
+              sleep 30
+            done ) > machine.log 2>&1 &
+          watcher=$!
+          # one unit, read, compared, checked, built and judged: the saved command, the folder for its results, and in how many parts to compare
+          one() {
+                set +e; cmd=$1; d=$2; parts=$3; mkdir -p "$d"
+                stage() { echo "$1" > "$d/stage"; echo "$1 $(date +%s)" >> "$d/stages"; }
                 # a stage that failed and printed nothing: its exit status is the reason (124 is the time limit)
                 quiet() { [ -s "$d/why" ] || echo "exit $1 with no message" > "$d/why"; }
+                # fifteen minutes to read a unit, and as long to compare it: the comparison reads the unit again,
+                # and with five minutes 290 units that had been read did not get through it
+                # each in at most 5 GB of address space: in run 49511157943 the files beside a greedy one stalled for twenty minutes
                 stage load
-                timeout 120 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; continue; }
-                grep -q '^definition{' "$d/emitted.lex" || { stage none; continue; }
+                ( ulimit -v 5000000; exec timeout 900 python3 -m uorc modelled --cmd "$cmd" --root "$PWD/linux" --records "$d/lifted.json" > "$d/emitted.lex" 2> "$d/emitted.err" ) || { rc=$?; tail -1 "$d/emitted.err" > "$d/why"; quiet $rc; return; }
+                grep -q '^definition{' "$d/emitted.lex" || { stage none; return; }
                 stage agree
-                timeout 300 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" > "$d/agree.out" 2> "$d/agree.err" || { rc=$?; { grep -m1 '^refused' "$d/agree.out" "$d/agree.err" -h || tail -1 "$d/agree.err"; } > "$d/why"; quiet $rc; continue; }
+                # in as many parts as asked, each with its own fifteen minutes: one slow function costs its own part only.
+                # A part that stopped is named in parts-stopped, and the unit counts as judged in part.
+                k=0; compared=0
+                while [ $k -lt "$parts" ]; do
+                  ( ulimit -v 5000000; exec timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" --part "$k/$parts" > "$d/part.out" 2> "$d/part.err" ); rc=$?
+                  cat "$d/part.out" >> "$d/agree.out"; cat "$d/part.err" >> "$d/agree.err"
+                  # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
+                  # It is kept, and the unit goes on to the driver, which judges the same calls.
+                  if [ $rc = 0 ]; then compared=$((compared+1))
+                  elif [ $rc = 1 ] && tail -1 "$d/part.out" | grep -q -E 'calls: agree [0-9]+, differ [1-9]'; then tail -1 "$d/part.out" >> "$d/lifter-differs"; compared=$((compared+1))
+                  else { grep -m1 '^refused' "$d/part.out" "$d/part.err" -h || tail -1 "$d/part.err"; } > "$d/why"; quiet $rc; echo "part $k of $parts: $(cat "$d/why")" >> "$d/parts-stopped"; fi
+                  k=$((k+1))
+                done
+                rm -f "$d/part.out" "$d/part.err"
+                [ $compared -gt 0 ] || return
+                rm -f "$d/why"
                 stage check
                 cp -r "$lift/project" "$d/p"; rm -rf "$d/p/.lexlean" "$d/p/.lake"; mkdir -p "$d/p/src"
                 python3 "$lift/module.py" "$d/p/src/Lifted.lex.tex" "$d/emitted.lex"
-                ( cd "$d/p" && timeout 600 lexlean check ) > "$d/check.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/check.out" > "$d/why" || true; quiet $rc; continue; }
+                ( cd "$d/p" && timeout 600 lexlean check ) > "$d/check.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/check.out" > "$d/why" || true; quiet $rc; return; }
                 ( cd "$d/p" && lexlean lean-modules ) > "$d/lean-modules.json"
                 stage build
                 python3 "$lift/workspace.py" "$d/lean-modules.json" "$d/lifted.json" "$d/w" > /dev/null
-                python3 plant.py "$d/w/Table.lean"
-                ( cd "$d/w" && timeout 900 lake build modelled ) > "$d/lake.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/lake.out" > "$d/why" || true; quiet $rc; rm -rf "$d/w" "$d/p"; continue; }
+                python3 "$plant" "$d/w/Table.lean"
+                [ -d seed/w/.lake ] && cp -r seed/w/.lake "$d/w/.lake"
+                ( cd "$d/w" && timeout 900 lake build modelled ) > "$d/lake.out" 2>&1 || { rc=$?; grep -m1 -E 'error' "$d/lake.out" > "$d/why" || true; quiet $rc; rm -rf "$d/w" "$d/p"; return; }
                 stage judged
                 bin=$(find "$d/w" -path '*/.lake/build/bin/modelled' -type f | head -1)
                 : > "$d/verdicts"
                 for f in "$d"/calls/*.calls; do
                   [ -e "$f" ] || continue
                   timeout 300 "$bin" "$(basename "$f" .calls)" "$f" > "$d/one" 2>&1 || true
-                  grep -E ': calls [0-9]+|first differing|no lifted definition' "$d/one" >> "$d/verdicts" || true
+                  grep -E ': calls [0-9]+|first differing|no lifted definition|calls with a stub answer' "$d/one" >> "$d/verdicts" || true
                 done
                 # one planted defect per unit: the first model with an agreeing call and a returning original, flipped, must differ
                 for f in "$d"/calls/*.calls; do
@@ -222,11 +245,53 @@ jobs:
                   if grep -q -E ': calls [0-9]+ agree [0-9]+ differ [1-9]' "$d/one"; then echo "caught $sym" > "$d/planted"; else echo "missed $sym" > "$d/planted"; fi
                   break
                 done
+                # and one that forgets what it wrote: of the calls that agreed and in which the original changed memory, each must differ
+                for f in "$d"/calls/*.calls; do
+                  [ -e "$f" ] || continue
+                  sym=$(basename "$f" .calls)
+                  grep -q -E "^$sym: calls [0-9]+ agree [1-9]" "$d/verdicts" || continue
+                  python3 "$plant" --wrote "$f" > "$d/wrote"
+                  [ -s "$d/wrote" ] || continue
+                  timeout 300 "$bin" "$sym" "$d/wrote" > "$d/one" 2>&1 || true
+                  grep -q -E ': calls [0-9]+ agree [1-9]' "$d/one" || continue
+                  timeout 300 "$bin" "forgets:$sym" "$d/wrote" > "$d/forgets.out" 2>&1 || true
+                  if grep -q -E ': calls [0-9]+ agree 0 differ [1-9]' "$d/forgets.out"; then echo "caught $sym" > "$d/forgets"; else echo "missed $sym" > "$d/forgets"; fi
+                  break
+                done
+                rm -f "$d/wrote"
                 rm -rf "$d/w" "$d/p"
+          }
+          workers=""
+          for p in parts/p??; do
+            ( set +e; n=0
+              while read -r cmd; do
+                # no unit is started after 240 minutes: the step ends by itself, with nothing left running
+                [ $(( $(date +%s) - start )) -lt 14400 ] || { echo "$(basename "$p"): stopped at the time limit before unit $((n+1))"; break; }
+                n=$((n+1)); one "$cmd" "$PWD/work/$(basename "$p")-$n" 1
               done < "$p" ) &
+            workers="$workers $!"
           done
-          wait
+          wait $workers
           echo "every unit: $(( $(date +%s) - start )) s"
+          # A unit stopped by a time limit is tried once more, two at a time, so that a unit a busy machine starved is told
+          # from one that is slow by itself. One that stopped while being compared is compared in four parts: of the 160
+          # that did in run 49531452082, 20 were ever judged. Its first outcome is kept in the file first-try.
+          { grep -l '^exit 124' work/*/why 2>/dev/null || true; } | xargs -r -n1 dirname | LC_ALL=C sort > again.list
+          echo "stopped by a time limit, tried again: $(wc -l < again.list)"
+          rm -f again.p??; split -n r/2 -d again.list again.p
+          workers=""
+          for p in again.p??; do
+            [ -e "$p" ] || continue
+            ( while read -r d; do
+                [ $(( $(date +%s) - start )) -lt 13200 ] || { echo "$p: stopped at the time limit"; break; }
+                u=$(basename "$d"); cmd=$(sed -n "${u#*-}p" "parts/${u%%-*}"); first="$(cat "$d/stage"): $(cat "$d/why")"
+                parts=1; case "$first" in agree:*) parts=4;; esac; rm -rf "$d"; one "$cmd" "$PWD/$d" $parts; echo "$first" > "$PWD/$d/first-try"
+              done < "$p" ) &
+            workers="$workers $!"
+          done
+          wait $workers
+          kill "$watcher" || true
+          echo "every unit, and the second tries: $(( $(date +%s) - start )) s"
       - name: What the driver judged, in counts
         if: always()
         run: |
@@ -236,10 +301,15 @@ jobs:
           def mask(text):
               return re.sub(r"\d{5,}", "N", re.sub(r"[^ ]*/[^ ]*", "P", re.sub(r"`[^`]*`", "Q", re.sub(r"'[^']*'", "Q", text.strip()))))[:160]
           stages, whys, totals, differing, absent = {}, {}, {}, [], 0
+          judged, compared, only, stood = 0, 0, [], 0   # functions run; compared on some call; compared only where a stand-in answered; calls where one did
           planted = {"caught": [], "missed": []}
           for f in glob.glob("work/*/planted"):
               outcome, name = open(f).read().split()
               planted[outcome].append(name)
+          forgets = {"caught": [], "missed": []}
+          for f in glob.glob("work/*/forgets"):
+              outcome, name = open(f).read().split()
+              forgets[outcome].append(name)
           frames = {}   # a crash: its error's kind, and the last three frames inside UORC or modelled-lift (their code, not the unit's)
           for err in sorted(glob.glob("work/*/agree.err") + glob.glob("work/*/emitted.err")):
               text = open(err, errors="replace").read()
@@ -267,12 +337,24 @@ jobs:
                   m = re.match(r"^([A-Za-z_][A-Za-z_0-9]*): calls", line)
                   for key, value in re.findall(r"(calls|agree|differ|no-claim|trapped|harness-segv) (\d+)", line):
                       totals[key] = totals.get(key, 0) + int(value)
+                  if m:
+                      judged += 1
+                      told = sum(int(n) for n in re.findall(r"(?:agree|differ) (\d+)", line))
+                      compared += told > 0
+                      name = m.group(1)
+                  s = re.match(r"^  calls with a stub answer: (\d+), agreeing (\d+), differing (\d+)", line)
+                  if s:
+                      stood += int(s.group(1))
+                      if told and told == int(s.group(2)) + int(s.group(3)):
+                          only.append(name)
                   if m and re.search(r"differ [1-9]", line):
                       differing.append(m.group(1))
                   if "no lifted definition" in line:
                       absent += 1
           print("units by the last stage reached: " + ", ".join("%s %d" % kv for kv in sorted(stages.items())))
           print("calls judged by the driver: " + " ".join("%s %d" % kv for kv in totals.items()))
+          print("functions run: %d; compared on a call where every callee ran: %d; compared only where a stand-in answered, weaker evidence: %d; not compared: %d" % (judged, compared - len(only), len(only), judged - compared))
+          print("calls where a stand-in answered for a callee: %d" % stood)
           print("functions with a differing call: %d; calls files with no table entry: %d" % (len(differing), absent))
           # an original that hit ud2 (a stubbed callee) and a model that trapped agree, but say nothing of a value
           ill = sum(1 for f in glob.glob("work/*/calls/*.calls") if open(os.path.join(os.path.dirname(os.path.dirname(f)), "stage")).read().strip() == "judged"
@@ -280,18 +362,52 @@ jobs:
           print("judged calls where the original trapped on ud2 (agree there means both trapped): %d" % ill)
           for name in sorted(differing)[:25]:
               print("differs: " + name)
+          # the lifter's own judge (its evaluator, not Lean) on the same calls: a unit it saw a differing call in
+          own = []
+          for f in sorted(glob.glob("work/*/lifter-differs")):
+              for line in open(os.path.join(os.path.dirname(f), "agree.out"), errors="replace"):
+                  m = re.match(r"^([A-Za-z_][A-Za-z_0-9]*): agree \d+, differ ([1-9]\d*)", line)
+                  if m:
+                      own.append((m.group(1), int(m.group(2))))
+          print("by the lifter's own judge: units with a differing call %d, functions %d, calls %d" % (len(glob.glob("work/*/lifter-differs")), len(own), sum(n for _, n in own)))
+          for name, n in sorted(own)[:25]:
+              print("differs by the lifter's judge: %s (%d)" % (name, n))
+          tried = [os.path.dirname(f) for f in glob.glob("work/*/first-try")]
+          print("judged in part only, a part having stopped: %d" % sum(os.path.exists(os.path.join(os.path.dirname(f), "parts-stopped")) for f in glob.glob("work/*/verdicts")))
+          print("tried a second time: %d, of them judged then: %d" % (len(tried), sum(open(os.path.join(d, "stage")).read().strip() == "judged" for d in tried)))
+          if os.path.exists("machine.log"):
+              free = sorted(int(v) for v in re.findall(r"MemAvailable:(\d+)", open("machine.log").read()))
+              if free:
+                  print("free memory, MB, every 30 s: least %d, one in ten under %d, median %d" % (free[0], free[len(free) // 10], free[len(free) // 2]))
           print("planted defects: caught %d, missed %d" % (len(planted["caught"]), len(planted["missed"])))
           for name in sorted(planted["missed"])[:25]:
               print("planted defect missed: " + name)
+          took = {}   # seconds in each stage; the last stage of a unit has no end written, so it is not counted
+          for f in glob.glob("work/*/stages"):
+              rows = [line.split() for line in open(f)]
+              for (name, begin), (_, end) in zip(rows, rows[1:]):
+                  took.setdefault(name, []).append(int(end) - int(begin))
+          for name, seconds in took.items():
+              seconds.sort()
+              print("seconds in %s: units %d, median %d, nine in ten under %d, longest %d" % (name, len(seconds), seconds[len(seconds) // 2], seconds[len(seconds) * 9 // 10], seconds[-1]))
           for key, count in sorted(whys.items(), key=lambda kv: -kv[1])[:15]:
               print("stopped, by kind: %d: %s" % (count, key))
           for kind, (where, own) in sorted(frames.items()):
               print("crash %s (%s), last frames in UORC or modelled-lift:" % (kind, where))
               for frame in own:
                   print("  " + frame)
-          if planted["missed"]:
+          print("planted models that forget what they wrote: caught %d, missed %d" % (len(forgets["caught"]), len(forgets["missed"])))
+          for name in sorted(forgets["missed"]):
+              print("missed, its writes forgotten: " + name)
+          if planted["missed"] or forgets["missed"]:
               raise SystemExit("a planted defect was not seen as a difference")
           EOF
+      - name: What was not compared because the original crashed
+        if: always()
+        run: |
+          set -eu
+          ( cd repo/kernel-native && python3 crashed_test.py )
+          python3 repo/kernel-native/crashed.py work
       - name: The models and what was judged, gathered to publish
         if: always()
         run: |
@@ -300,11 +416,12 @@ jobs:
           for d in work/*; do
             [ -d "$d" ] || continue
             o="published/$(basename "$d")"; mkdir -p "$o"
-            for f in stage why emitted.lex lifted.json verdicts planted planted.out emitted.err agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
+            for f in stage stages why first-try parts-stopped emitted.lex lifted.json verdicts crashed planted planted.out forgets forgets.out emitted.err agree.out lifter-differs agree.err check.out lake.out; do [ -e "$d/$f" ] && cp "$d/$f" "$o/" || true; done
             [ -d "$d/calls" ] && [ "$(cat "$d/stage" 2>/dev/null)" = judged ] && cp -r "$d/calls" "$o/" || true
             cmd=$(sed -n "$(basename "$d" | sed 's/.*-//')p" "parts/$(basename "$d" | sed 's/-.*//')" 2>/dev/null || true)
             [ -n "$cmd" ] && echo "${cmd#$PWD/linux/}" > "$o/unit" || true
           done
+          [ -e machine.log ] && cp machine.log published/ || true
           # One row per unit, by content: what was lifted, by what, into which model, and what the
           # driver judged. Each label is blake3 of a file's bytes: a content label, not an address
           # in a chain. For calls it is blake3 of the list of every calls file's label and name.
@@ -330,14 +447,29 @@ jobs:
                   unit = open(os.path.join(d, "unit")).read().strip() if os.path.exists(os.path.join(d, "unit")) else ""
                   m = re.match(r"^(.*/)?\.(.+)\.o\.cmd$", unit)
                   source = (m.group(1) or "") + m.group(2) + ".c" if m else ""
-                  counts = {}
+                  counts, functions, only, stood = {}, {"run": 0, "compared_with_callees_run": 0, "compared_only_with_stand_ins": 0, "not_compared": 0}, [], 0
                   if os.path.exists(os.path.join(d, "verdicts")):
                       for line in open(os.path.join(d, "verdicts"), errors="replace"):
                           for key, value in re.findall(r"(calls|agree|differ|no-claim|trapped|harness-segv) (\d+)", line):
                               counts[key] = counts.get(key, 0) + int(value)
+                          f = re.match(r"^(\S+): calls \d+ ", line)
+                          if f:   # one function; it was compared when some call agreed or differed
+                              told = sum(int(n) for n in re.findall(r"(?:agree|differ) (\d+)", line))
+                              named = f.group(1)
+                              functions["run"] += 1
+                              functions["compared_with_callees_run" if told else "not_compared"] += 1
+                          s = re.match(r"^  calls with a stub answer: (\d+), agreeing (\d+), differing (\d+)", line)
+                          if s:
+                              stood += int(s.group(1))
+                              if told and told == int(s.group(2)) + int(s.group(3)):   # no such call had every callee run
+                                  functions["compared_with_callees_run"] -= 1
+                                  functions["compared_only_with_stand_ins"] += 1
+                                  only.append(named)
                   calls = sorted(glob.glob(os.path.join(d, "calls", "*.calls")))
                   listing = "".join("%s  %s\n" % (label[f][7:], os.path.basename(f)) for f in calls)
                   planted = open(os.path.join(d, "planted")).read().split() if os.path.exists(os.path.join(d, "planted")) else []
+                  crashes = json.load(open(os.path.join(d, "crashed"))) if os.path.exists(os.path.join(d, "crashed")) else {"functions": {}, "added_flag": None}
+                  forgets = open(os.path.join(d, "forgets")).read().split() if os.path.exists(os.path.join(d, "forgets")) else []
                   row = {
                       "folder": os.path.basename(d),
                       "source": {"repository": "torvalds/linux", "commit": os.environ["LINUX_COMMIT"], "unit": source,
@@ -346,13 +478,18 @@ jobs:
                       "driver": {"repository": os.environ["GITHUB_REPOSITORY"], "commit": os.environ["GITHUB_SHA"]},
                       "output": "lexlean-model",
                       "model_label": label.get(os.path.join(d, "emitted.lex")),
+                      "parts_stopped": len(open(os.path.join(d, "parts-stopped")).readlines()) if os.path.exists(os.path.join(d, "parts-stopped")) else 0,
                       "stage": open(os.path.join(d, "stage")).read().strip() if os.path.exists(os.path.join(d, "stage")) else "load",
                       "evidence": {"kind": "tested on sampled calls, not proved",
                                    "records_label": label.get(os.path.join(d, "lifted.json")),
                                    "calls_label": ("blake3:" + subprocess.run(["b3sum"], input=listing, capture_output=True, text=True, check=True).stdout[:64]) if calls else None,
                                    "verdicts_label": label.get(os.path.join(d, "verdicts")),
-                                   "counts": counts,
-                                   "planted_defect": {"function": planted[1], "caught": planted[0] == "caught"} if len(planted) == 2 else None},
+                                   "counts": counts, "functions": functions, "compared_only_with_stand_ins": only, "calls_a_stand_in_answered": stood,
+                                   "calls_the_original_crashed_on": sum(f["crashed"] for f in crashes["functions"].values()),
+                                   "every_call_crashed": sorted(n for n, f in crashes["functions"].items() if f["crashed"] == f["calls"]),
+                                   "compiled_with_added_flag": crashes["added_flag"],
+                                   "planted_defect": {"function": planted[1], "caught": planted[0] == "caught"} if len(planted) == 2 else None,
+                                   "planted_lost_writes": {"function": forgets[1], "caught": forgets[0] == "caught"} if len(forgets) == 2 else None},
                       "licence": "GPL-2.0-only",
                   }
                   out.write(json.dumps(row, sort_keys=True) + "\n")
@@ -366,12 +503,23 @@ jobs:
           (see the kernel's COPYING and LICENSES/ at that commit).
           Each folder is one C unit: unit names its saved command, stage the last stage it reached,
           why what stopped it, emitted.lex the models, lifted.json their records, verdicts the
-          driver's counts per function, planted the planted defect's outcome and planted.out the
-          driver's output on it, calls (for judged units) the recorded calls, and
-          the .err and .out files what each stage printed.
+          driver's counts per function, crashed the calls per function the original crashed on, which
+          are not compared, and where it did, planted the planted defect's outcome and planted.out the
+          driver's output on it, forgets and forgets.out the same for a model whose writes are lost, calls (for judged units) the recorded calls, and
+          the .err and .out files what each stage printed. lifter-differs, where present, is the
+          lifter's own judge's count for a unit in which it saw a differing call.
           manifest.jsonl has one row per unit: the kernel commit and unit, the lifter and driver
           commits, and blake3 labels of the unit's source, its models, records, calls and verdicts,
-          with the driver's counts. A label is of a file's bytes. The counts are tests on sampled
+          with the driver's counts. functions says how many were run and how many of them were
+          compared on some call: where every callee ran, or only where a stand-in answered for one,
+          which is weaker evidence and whose functions are named. One not compared is not tested.
+          calls_a_stand_in_answered counts the calls that test a function given a chosen answer
+          for a callee, and not the callee. calls_the_original_crashed_on are in no comparison, and
+          every_call_crashed names the functions that have none left for that. compiled_with_added_flag
+          is a flag the original was compiled with for the comparison and is not built with: a program
+          that helps the build lacks the one that keeps a write through a null pointer. The flags that only a
+          kernel can run with are left out. The one that fills unset locals with zeros is kept, but a local declared
+          without a value is marked as not set. A label is of a file's bytes. The counts are tests on sampled
           calls, not proofs.
           NOTICE
           echo "published: $(ls published | wc -l) units"
