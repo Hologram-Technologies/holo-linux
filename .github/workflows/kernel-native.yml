@@ -31,7 +31,8 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: efada039c24d0114409c489802fbe0602f6dbb2e
+  # UORC now lives in UORust, under lifters/uorc: the commit is UORust's
+  UORC_COMMIT: 5fcc84e807283244c09e996d7647ec9cb117aab3
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -68,9 +69,10 @@ jobs:
           path: repo
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         with:
-          repository: UOR-Foundation/UORC
+          repository: UOR-Foundation/UORust
           ref: ${{ env.UORC_COMMIT }}
           path: uorc
+          sparse-checkout: lifters/uorc
       - name: LexLean, pinned
         env:
           GH_TOKEN: ${{ github.token }}
@@ -155,7 +157,7 @@ jobs:
         timeout-minutes: 320
         run: |
           set -eu
-          export PYTHONPATH="$PWD/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
+          export PYTHONPATH="$PWD/uorc/lifters/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
           lift="$PWD/repo/modelled-lift"
           mkdir -p parts work
           # The planted defects: beside every model, the same one with its answer changed or its writes lost (plant.py).
@@ -474,7 +476,7 @@ jobs:
                       "folder": os.path.basename(d),
                       "source": {"repository": "torvalds/linux", "commit": os.environ["LINUX_COMMIT"], "unit": source,
                                  "unit_label": label.get(os.path.join("linux", source)), "command_label": label.get(os.path.join("linux", unit))},
-                      "lifter": {"repository": "UOR-Foundation/UORC", "commit": os.environ["UORC_COMMIT"]},
+                      "lifter": {"repository": "UOR-Foundation/UORust", "path": "lifters/uorc", "commit": os.environ["UORC_COMMIT"]},
                       "driver": {"repository": os.environ["GITHUB_REPOSITORY"], "commit": os.environ["GITHUB_SHA"]},
                       "output": "lexlean-model",
                       "model_label": label.get(os.path.join(d, "emitted.lex")),
@@ -497,7 +499,7 @@ jobs:
           EOF
           cat > published/NOTICE <<NOTICE
           LexLean models lifted from the Linux kernel, torvalds/linux at $LINUX_COMMIT,
-          configuration B, by UORC $UORC_COMMIT, checked by LexLean $LEXLEAN_TAG, and judged
+          configuration B, by UORC (UORust lifters/uorc) $UORC_COMMIT, checked by LexLean $LEXLEAN_TAG, and judged
           by the driver and verdict model of Hologram-Technologies/holo-linux at $GITHUB_SHA.
           They are derived from the kernel's source and are licensed as it is: GPL-2.0-only
           (see the kernel's COPYING and LICENSES/ at that commit).
