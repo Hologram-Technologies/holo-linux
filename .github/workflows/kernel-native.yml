@@ -285,7 +285,7 @@ jobs:
             ( while read -r d; do
                 [ $(( $(date +%s) - start )) -lt 13200 ] || { echo "$p: stopped at the time limit"; break; }
                 u=$(basename "$d"); cmd=$(sed -n "${u#*-}p" "parts/${u%%-*}"); first="$(cat "$d/stage"): $(cat "$d/why")"
-                parts=1; case "$first" in agree:*) parts=4;; esac; rm -rf "$d"; one "$cmd" "$PWD/$d" $parts; echo "$first" > "$PWD/$d/first-try"
+                parts=1; case "$first" in agree:*) parts=4;; esac; w="$PWD/$d"; rm -rf "$w"; one "$cmd" "$w" $parts; echo "$first" > "$w/first-try"
               done < "$p" ) &
             workers="$workers $!"
           done
