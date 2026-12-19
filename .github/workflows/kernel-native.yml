@@ -53,8 +53,7 @@ jobs:
     container:
       image: debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0  # trixie-slim, by digest
       # Docker's default filter refuses personality(ADDR_NO_RANDOMIZE); without it each run lays the harness's
-      # stack and program at other addresses, and in runs 50265043100 and 50413632971 the same unit then
-      # compared a different number of functions. The filter is lifted for this job's container only.
+      # stack and program at other addresses. The filter is lifted for this job's container only.
       options: --security-opt seccomp=unconfined
     timeout-minutes: 350
     env:
@@ -211,8 +210,12 @@ jobs:
                 # A part that stopped is named in parts-stopped, and the unit counts as judged in part.
                 k=0; compared=0
                 while [ $k -lt "$parts" ]; do
-                  # The recording sees the same environment in every job: the job's own variables differ in length from job
-                  # to job, and with address randomization off their length moves where the harness's stack begins.
+                  # The recording sees the same environment in every job, so the harness's stack begins at the same address.
+                  # This alone does not make runs repeat: in run 50508928105 one file recorded twice in the same job, with
+                  # the same environment, already gave different calls in 8 of 9 files tried (net/core/rtnetlink.c 43 call files,
+                  # net/core/skbuff.c 38, net/vmw_vsock/af_vsock.c 18, fs/proc/inode.c 8, drivers/acpi/acpica/utcopy.c 5,
+                  # drivers/virtio/virtio_ring.c 4, fs/ext4/mballoc.c 2, drivers/acpi/acpica/nsrepair2.c 2). What varies inside a
+                  # recording is not yet read.
                   ( ulimit -v 5000000; exec env -i PATH="$PATH" HOME="$HOME" PYTHONPATH="$PYTHONPATH" UORC_MODELLED="$UORC_MODELLED" MODELLED_BOUNDARY="$MODELLED_BOUNDARY" timeout 900 setarch -R python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" --part "$k/$parts" > "$d/part.out" 2> "$d/part.err" ); rc=$?
                   cat "$d/part.out" >> "$d/agree.out"; cat "$d/part.err" >> "$d/agree.err"
                   # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
@@ -302,23 +305,6 @@ jobs:
           done
           wait $workers
           echo "every unit, and the second tries: $(( $(date +%s) - start )) s"
-          # Whether the environment's length moves what is recorded: the files whose counts moved between runs 50471098198's
-          # attempts 2 and 3 are recorded again, twice with the same environment and once with it 1,024 bytes longer.
-          # Their calls are compared with each other only; nothing here enters the counts.
-          set +e
-          tested=" net/vmw_vsock/af_vsock.c fs/proc/inode.c drivers/virtio/virtio_ring.c net/core/rtnetlink.c net/core/skbuff.c arch/x86/kernel/cpu/topology.c drivers/acpi/acpica/nsrepair2.c drivers/acpi/acpica/utcopy.c fs/ext4/mballoc.c "
-          cat parts/p?? | while read -r cmd; do
-            f=$(echo "${cmd#*/linux/}" | sed 's#^\(.*/\)\{0,1\}\.\(.*\)\.o\.cmd$#\1\2.c#')
-            case "$tested" in *" $f "*) ;; *) continue;; esac
-            u=$(echo "$f" | tr / _)
-            for run in same1 same2 longer; do
-              t="$PWD/padtest/$u-$run"; mkdir -p "$t"
-              pad=""; [ $run = longer ] && pad=$(head -c 1024 /dev/zero | tr '\0' x)
-              ( ulimit -v 5000000; exec env -i PATH="$PATH" HOME="$HOME" PYTHONPATH="$PYTHONPATH" UORC_MODELLED="$UORC_MODELLED" MODELLED_BOUNDARY="$MODELLED_BOUNDARY" PAD="$pad" timeout 900 setarch -R python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$t/calls" < /dev/null > "$t/out" 2>&1 ); echo "exit $?" >> "$t/out"
-            done
-            moved() { diff -r -q "$PWD/padtest/$u-$1/calls" "$PWD/padtest/$u-$2/calls" 2>&1 | wc -l; }
-            echo "environment test $f: the same environment twice, call files differing $(moved same1 same2); 1,024 bytes longer, call files differing $(moved same1 longer); $(grep -h -o -E 'calls: agree [0-9]+, differ [0-9]+|^exit [0-9]+' "$PWD/padtest/$u-same1/out" | tr '\n' ' ')"
-          done
           kill "$watcher" || true
       - name: What the driver judged, in counts
         if: always()
@@ -559,4 +545,4 @@ jobs:
           retention-days: 90
       - name: Nothing of the kernel is kept
         if: always()
-        run: rm -rf linux built work padtest parts all.cmds c.cmds build.out
+        run: rm -rf linux built work parts all.cmds c.cmds build.out
