@@ -7,7 +7,7 @@ name: Kernel native
 # functions natively, as a user-space program compiled under the unit's own flags, recording
 # each call (agree --cmd --calls). The driver then judges every recorded call by judgeCall,
 # the verdict model of judge.lex. The log holds counts, verdict words and masked first lines;
-# the models, calls and verdicts are published as the artifacts kernel-native-models-0 to -11 (one per part), which are
+# the models, calls and verdicts are published as the artifacts kernel-native-models-aN-0 to -11 (one per part, N the run's attempt), which are
 # derived from the kernel and so GPL-2.0-only. Nothing of the kernel is committed here.
 # Hand-written and trusted, not generated: this workflow, kernel-native/tree.sh, and the driver.
 run-name: "Kernel native · ${{ github.ref_name }} · ${{ github.sha }}"
@@ -31,7 +31,8 @@ concurrency:
 env:
   DEBIAN_SNAPSHOT: 20261201T000000Z
   LINUX_COMMIT: c03c1a14507dfaf8b856c2608f9ac216021fc222
-  UORC_COMMIT: efada039c24d0114409c489802fbe0602f6dbb2e
+  # UORC now lives in UORust, under lifters/uorc: the commit is UORust's
+  UORC_COMMIT: 5fcc84e807283244c09e996d7647ec9cb117aab3
   LEXLEAN_REPOSITORY: UOR-Foundation/LexLean
   LEXLEAN_TAG: v0.4.7
   LEXLEAN_BINARIES: lexlean-0.4.7-binaries.tar.gz
@@ -49,7 +50,11 @@ jobs:
       fail-fast: false
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-    container: debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0  # trixie-slim, by digest
+    container:
+      image: debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0  # trixie-slim, by digest
+      # Docker's default filter refuses personality(ADDR_NO_RANDOMIZE); without it each run lays the harness's
+      # stack and program at other addresses. The filter is lifted for this job's container only.
+      options: --security-opt seccomp=unconfined
     timeout-minutes: 350
     env:
       MODELLED_BOUNDARY: "1"  # imports.lex in the prelude: models with calls take imports
@@ -68,9 +73,10 @@ jobs:
           path: repo
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         with:
-          repository: UOR-Foundation/UORC
+          repository: UOR-Foundation/UORust
           ref: ${{ env.UORC_COMMIT }}
           path: uorc
+          sparse-checkout: lifters/uorc
       - name: LexLean, pinned
         env:
           GH_TOKEN: ${{ github.token }}
@@ -155,13 +161,15 @@ jobs:
         timeout-minutes: 320
         run: |
           set -eu
-          export PYTHONPATH="$PWD/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
+          export PYTHONPATH="$PWD/uorc/lifters/uorc/src" UORC_MODELLED="$PWD/repo/modelled-lift"
           lift="$PWD/repo/modelled-lift"
           mkdir -p parts work
           # The planted defects: beside every model, the same one with its answer changed or its writes lost (plant.py).
           # A comparison that cannot tell such a model from the original catches nothing.
           plant="$PWD/repo/kernel-native/plant.py"
           ( cd repo/kernel-native && python3 plant_test.py )
+          # Every recording runs with address randomization off, so two runs lay every harness out alike.
+          setarch -R cat /proc/self/personality | grep -q -x 00040000 || { echo 'address randomization could not be turned off'; exit 1; }
           split -n l/4 -d c.cmds parts/p
           start=$(date +%s)
           # LexLean's runtime, the same in every unit, compiled once and copied into each unit's workspace.
@@ -202,7 +210,13 @@ jobs:
                 # A part that stopped is named in parts-stopped, and the unit counts as judged in part.
                 k=0; compared=0
                 while [ $k -lt "$parts" ]; do
-                  ( ulimit -v 5000000; exec timeout 900 python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" --part "$k/$parts" > "$d/part.out" 2> "$d/part.err" ); rc=$?
+                  # The recording sees the same environment in every job, so the harness's stack begins at the same address.
+                  # This alone does not make runs repeat: in run 50508928105 one file recorded twice in the same job, with
+                  # the same environment, already gave different calls in 8 of 9 files tried (net/core/rtnetlink.c 43 call files,
+                  # net/core/skbuff.c 38, net/vmw_vsock/af_vsock.c 18, fs/proc/inode.c 8, drivers/acpi/acpica/utcopy.c 5,
+                  # drivers/virtio/virtio_ring.c 4, fs/ext4/mballoc.c 2, drivers/acpi/acpica/nsrepair2.c 2). What varies inside a
+                  # recording is not yet read.
+                  ( ulimit -v 5000000; exec env -i PATH="$PATH" HOME="$HOME" PYTHONPATH="$PYTHONPATH" UORC_MODELLED="$UORC_MODELLED" MODELLED_BOUNDARY="$MODELLED_BOUNDARY" timeout 900 setarch -R python3 -m uorc agree --cmd "$cmd" --root "$PWD/linux" --calls "$d/calls" --part "$k/$parts" > "$d/part.out" 2> "$d/part.err" ); rc=$?
                   cat "$d/part.out" >> "$d/agree.out"; cat "$d/part.err" >> "$d/agree.err"
                   # exit 1 with counts is the lifter's own judge seeing a differing call: a finding, not a stop.
                   # It is kept, and the unit goes on to the driver, which judges the same calls.
@@ -285,13 +299,13 @@ jobs:
             ( while read -r d; do
                 [ $(( $(date +%s) - start )) -lt 13200 ] || { echo "$p: stopped at the time limit"; break; }
                 u=$(basename "$d"); cmd=$(sed -n "${u#*-}p" "parts/${u%%-*}"); first="$(cat "$d/stage"): $(cat "$d/why")"
-                parts=1; case "$first" in agree:*) parts=4;; esac; rm -rf "$d"; one "$cmd" "$PWD/$d" $parts; echo "$first" > "$PWD/$d/first-try"
+                parts=1; case "$first" in agree:*) parts=4;; esac; w="$PWD/$d"; rm -rf "$w"; one "$cmd" "$w" $parts; echo "$first" > "$w/first-try"
               done < "$p" ) &
             workers="$workers $!"
           done
           wait $workers
-          kill "$watcher" || true
           echo "every unit, and the second tries: $(( $(date +%s) - start )) s"
+          kill "$watcher" || true
       - name: What the driver judged, in counts
         if: always()
         run: |
@@ -474,7 +488,7 @@ jobs:
                       "folder": os.path.basename(d),
                       "source": {"repository": "torvalds/linux", "commit": os.environ["LINUX_COMMIT"], "unit": source,
                                  "unit_label": label.get(os.path.join("linux", source)), "command_label": label.get(os.path.join("linux", unit))},
-                      "lifter": {"repository": "UOR-Foundation/UORC", "commit": os.environ["UORC_COMMIT"]},
+                      "lifter": {"repository": "UOR-Foundation/UORust", "path": "lifters/uorc", "commit": os.environ["UORC_COMMIT"]},
                       "driver": {"repository": os.environ["GITHUB_REPOSITORY"], "commit": os.environ["GITHUB_SHA"]},
                       "output": "lexlean-model",
                       "model_label": label.get(os.path.join(d, "emitted.lex")),
@@ -497,7 +511,7 @@ jobs:
           EOF
           cat > published/NOTICE <<NOTICE
           LexLean models lifted from the Linux kernel, torvalds/linux at $LINUX_COMMIT,
-          configuration B, by UORC $UORC_COMMIT, checked by LexLean $LEXLEAN_TAG, and judged
+          configuration B, by UORC (UORust lifters/uorc) $UORC_COMMIT, checked by LexLean $LEXLEAN_TAG, and judged
           by the driver and verdict model of Hologram-Technologies/holo-linux at $GITHUB_SHA.
           They are derived from the kernel's source and are licensed as it is: GPL-2.0-only
           (see the kernel's COPYING and LICENSES/ at that commit).
@@ -526,7 +540,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
-          name: kernel-native-models-${{ matrix.part }}
+          name: kernel-native-models-a${{ github.run_attempt }}-${{ matrix.part }}
           path: published
           retention-days: 90
       - name: Nothing of the kernel is kept
